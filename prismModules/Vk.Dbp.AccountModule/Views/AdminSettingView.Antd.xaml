@@ -1,0 +1,47 @@
+﻿<UserControl
+    x:Class="Vk.Dbp.AccountModule.Views.AdminSettingView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:Vk.Dbp.AccountModule.Views"
+    xmlns:prism="http://prismlibrary.com/"
+    xmlns:antd="clr-namespace:Vktun.Antd.Wpf;assembly=Vktun.Antd.Wpf"
+    xmlns:core="clr-namespace:Vktun.Antd;assembly=Vktun.Antd.Core"
+    xmlns:preview="clr-namespace:Vk.Dbp.AccountModule.Preview"
+    preview:AntdPreviewScope.Enabled="True"
+    preview:AntdPreviewScope.Mode="{DynamicResource Dbp.AntdPreview.ThemeMode}"
+    prism:ViewModelLocator.AutoWireViewModel="True">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <antd:AntdThemeResources />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Grid Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgLayout}}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <TextBlock Text="{Binding Text}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}" Margin="20"/>
+        <antd:Tabs Grid.Row="1" Margin="20,0,20,20" Type="Line" SelectedIndex="0" Animated="False"
+                   Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgContainer}}">
+            <antd:Tabs.Items>
+            <antd:TabPane Header="用户管理" Key="users">
+                <local:UserManagementView/>
+            </antd:TabPane>
+            <antd:TabPane Header="角色管理" Key="roles">
+                <local:RoleManagementView/>
+            </antd:TabPane>
+            <antd:TabPane Header="权限管理" Key="permissions">
+                <local:PermissionManagementView/>
+            </antd:TabPane>
+            <antd:TabPane Header="系统设置" Key="settings">
+                <local:SystemSettingsView/>
+            </antd:TabPane>
+            <antd:TabPane Header="审计日志" Key="audit">
+                <local:AuditLogView/>
+            </antd:TabPane>
+            </antd:Tabs.Items>
+        </antd:Tabs>
+    </Grid>
+</UserControl>

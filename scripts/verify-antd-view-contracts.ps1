@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $modules = @{
     'Vk.Dbp.DeviceModule' = @('DeviceManagementView','HistoryQueryView','DeviceMonitorView','ReportCenterView','DeviceEditDialog','PointEditDialog','CommandEditDialog')
-    'Vk.Dbp.AccountModule' = @('UserManagementView','RoleManagementView','OrganizationManagementView','AuditLogView','SystemSettingsView','AlarmConfigView','PermissionManagementView','PermissionAssignDialog','UserEditDialog','RoleEditDialog')
+    'Vk.Dbp.AccountModule' = @('UserManagementView','RoleManagementView','OrganizationManagementView','AuditLogView','SystemSettingsView','AlarmConfigView','PermissionManagementView','PermissionAssignDialog','UserEditDialog','RoleEditDialog','LoginView','ChangePasswordView','AdminSettingView')
 }
 foreach ($module in $modules.Keys) {
   $views = Join-Path $root "prismModules/$module/Views"
@@ -48,6 +48,26 @@ foreach ($module in $modules.Keys) {
     if ($view -eq 'DeviceEditDialog' -and -not ($preview.SelectNodes('//@*') | Where-Object {
         $_.LocalName -eq 'SelectionChanged' -and $_.Value -eq 'Protocol_SelectionChanged'
     })) { throw 'Device protocol selection bridge changed.' }
+    if ($view -in @('LoginView','ChangePasswordView')) {
+        $passwordNames = @($legacy.SelectNodes("//*[local-name()='PasswordBox']") | ForEach-Object { $_.GetAttribute('Name', $ns) } | Sort-Object)
+        $previewNames = @($preview.SelectNodes("//*[local-name()='PasswordBox']") | ForEach-Object { $_.GetAttribute('Name', $ns) } | Sort-Object)
+        if (Compare-Object $passwordNames $previewNames) { throw "$view native password control contract changed." }
+        $legacyRefs = @($legacy.SelectNodes('//@ElementName') | ForEach-Object { $_.Value } | Sort-Object)
+        $previewRefs = @($preview.SelectNodes('//@ElementName') | ForEach-Object { $_.Value } | Sort-Object)
+        if (Compare-Object $legacyRefs $previewRefs) { throw "$view password parameter references changed." }
+        if ($view -eq 'LoginView') {
+            foreach ($eventName in @('PasswordChanged','TextChanged','Click')) {
+                $before = @($legacy.SelectNodes("//@$eventName") | ForEach-Object { $_.Value } | Sort-Object)
+                $after = @($preview.SelectNodes("//@$eventName") | ForEach-Object { $_.Value } | Sort-Object)
+                if (Compare-Object $before $after) { throw "LoginView $eventName bridge changed." }
+            }
+        }
+    }
+    if ($view -eq 'AdminSettingView') {
+        $before = @($legacy.SelectNodes("//*[local-name()='TabItem']/*") | ForEach-Object { $_.LocalName } | Sort-Object)
+        $after = @($preview.SelectNodes("//*[local-name()='TabPane']/*") | ForEach-Object { $_.LocalName } | Sort-Object)
+        if (Compare-Object $before $after) { throw 'Admin settings child pages changed.' }
+    }
     Write-Host "$($view): binding contract preserved."
 }
 }
