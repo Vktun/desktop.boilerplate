@@ -1,0 +1,24 @@
+# Verify that the alternate views preserve the existing command and data contracts.
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$views = Join-Path $root 'prismModules/Vk.Dbp.DeviceModule/Views'
+foreach ($view in @('DeviceManagementView','HistoryQueryView')) {
+    [xml]$legacy = Get-Content (Join-Path $views "$view.xaml") -Raw
+    [xml]$preview = Get-Content (Join-Path $views "$view.Antd.xaml") -Raw
+    $ns = 'http://schemas.microsoft.com/winfx/2006/xaml'
+    if ($legacy.DocumentElement.GetAttribute('Class', $ns) -ne $preview.DocumentElement.GetAttribute('Class', $ns)) {
+        throw "$view x:Class changed."
+    }
+    function Get-Contract([xml]$document) {
+        @($document.SelectNodes('//@*') | Where-Object {
+            $_.LocalName -in @('Command','RefreshCommand','CommandParameter','ItemsSource','SelectedItem') -and
+            $_.Value.StartsWith('{Binding ')
+        } | ForEach-Object { $_.Value } | Sort-Object -Unique)
+    }
+    $difference = Compare-Object (Get-Contract $legacy) (Get-Contract $preview)
+    if ($difference) { $difference | Out-String | Write-Host; throw "$view binding contract changed." }
+    if ($view -eq 'HistoryQueryView' -and -not ($preview.SelectNodes('//@*') | Where-Object {
+        $_.LocalName -eq 'Name' -and $_.Value -eq 'TrendPlot'
+    })) { throw 'ScottPlot bridge name changed.' }
+    Write-Host "$($view): binding contract preserved."
+}

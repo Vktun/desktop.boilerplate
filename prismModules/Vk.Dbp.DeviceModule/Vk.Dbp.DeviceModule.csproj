@@ -21,4 +21,14 @@
     <PackageReference Include="Vktun.IoT.Connector" Version="0.0.8" />
   </ItemGroup>
 
+  <!-- Unpublished Antd packages are opt-in; ordinary solution builds use legacy views. -->
+  <ItemGroup Condition="'$(UseAntdPreview)' == 'true'">
+    <PackageReference Include="Vktun.Antd.Wpf" Version="[2.0.0-preview.1]" />
+    <Page Remove="Views/DeviceManagementView.xaml;Views/HistoryQueryView.xaml" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseAntdPreview)' != 'true'">
+    <Page Remove="Views/DeviceManagementView.Antd.xaml;Views/HistoryQueryView.Antd.xaml" />
+    <Compile Remove="Preview/AntdPreviewScope.cs" />
+  </ItemGroup>
+
 </Project>

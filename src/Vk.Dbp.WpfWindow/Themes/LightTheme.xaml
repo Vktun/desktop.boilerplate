@@ -1,5 +1,8 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <!-- Scoped Antd preview observes this marker; existing HandyControl resources remain unchanged. -->
+    <sys:String x:Key="Dbp.AntdPreview.ThemeMode">Light</sys:String>
 
     <!-- 亮色主题颜色定义 -->
 
