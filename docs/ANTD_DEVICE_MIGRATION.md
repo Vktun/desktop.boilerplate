@@ -74,3 +74,11 @@ LoginView keeps its original native PasswordBox, reveal text box, toggle and eve
 ChangePasswordView uses a scoped Antd-themed card and Antd action buttons, retaining all three named native PasswordBox controls, the original MultiBinding order and existing change/cancel commands. AdminSettingView uses Antd Tabs and the same five child views, with stable keys; no role/permission logic or navigation registration changes. Source checks preserve password control names, event bridges, ElementName references and admin child page types. The tests do not establish runtime authentication, session locking or permission enforcement.
 
 Remaining: WorkshopModule, main shell and header, shared dialog/feedback services, decimal editors, full time pickers and password/window compatibility. Existing full-suite failures (report export and alarm threshold runtime) remain separate gates.
+
+## Phase 8 — WorkshopModule
+
+AlarmRecord is the implemented business page: Antd Card/Statistic for the three existing counts, Select and date-only DatePicker for nullable filters, Table loading/empty state and action buttons. Original alarm status converters, visibility rules, acknowledge/resolve/ignore commands and prev/next command parameters are unchanged. Pagination remains service-driven; no artificial paging, alarm operations or export behavior is added.
+
+Dashboard retains existing Title and PageViews (page visits, not production metrics). Production, ProductionRecord, AuditRecord and SelfCheck are placeholders in the current source; Antd Card/Empty presents their not-yet-connected state instead of inventing production data or executing self-checks. Existing navigation registrations and ViewModels unchanged. This phase covers six view files, but only one has implemented business workflow.
+
+The static contract verifier now handles views with zero command/data-source bindings; this fixes the prior AdminSettingView verification failure. It still checks all command/data bindings and literal alarm paging parameters. Windows build/runtime verification remains required.

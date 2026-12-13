@@ -2,6 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $modules = @{
+    'Vk.Dbp.WorkshopModule' = @('Dashboard','Production','ProductionRecord','AlarmRecord','AuditRecord','SelfCheck')
     'Vk.Dbp.DeviceModule' = @('DeviceManagementView','HistoryQueryView','DeviceMonitorView','ReportCenterView','DeviceEditDialog','PointEditDialog','CommandEditDialog')
     'Vk.Dbp.AccountModule' = @('UserManagementView','RoleManagementView','OrganizationManagementView','AuditLogView','SystemSettingsView','AlarmConfigView','PermissionManagementView','PermissionAssignDialog','UserEditDialog','RoleEditDialog','LoginView','ChangePasswordView','AdminSettingView')
 }
@@ -26,7 +27,11 @@ foreach ($module in $modules.Keys) {
     if ($invalidPropertyElements.Count -gt 0) {
         throw "$view has attributes on XAML property elements: $($invalidPropertyElements.Name -join ', ')"
     }
-    $difference = Compare-Object (Get-Contract $legacy) (Get-Contract $preview)
+    # Add the same sentinel to both arrays: Compare-Object rejects a null input
+    # when a view legitimately has no command/data-source contract.
+    $beforeContract = @('__contract_sentinel__') + @(Get-Contract $legacy)
+    $afterContract = @('__contract_sentinel__') + @(Get-Contract $preview)
+    $difference = Compare-Object $beforeContract $afterContract
     if ($view -eq 'PermissionAssignDialog') {
         # The exact same Permissions collection is now exposed via CollectionViewSource.
         $difference = @($difference | Where-Object {
@@ -67,6 +72,11 @@ foreach ($module in $modules.Keys) {
         $before = @($legacy.SelectNodes("//*[local-name()='TabItem']/*") | ForEach-Object { $_.LocalName } | Sort-Object)
         $after = @($preview.SelectNodes("//*[local-name()='TabPane']/*") | ForEach-Object { $_.LocalName } | Sort-Object)
         if (Compare-Object $before $after) { throw 'Admin settings child pages changed.' }
+    }
+    if ($view -eq 'AlarmRecord') {
+        $before = @($legacy.SelectNodes('//@CommandParameter') | ForEach-Object { $_.Value } | Sort-Object)
+        $after = @($preview.SelectNodes('//@CommandParameter') | ForEach-Object { $_.Value } | Sort-Object)
+        if (Compare-Object $before $after) { throw 'Alarm action or paging parameters changed.' }
     }
     Write-Host "$($view): binding contract preserved."
 }

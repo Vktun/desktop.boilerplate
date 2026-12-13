@@ -5,6 +5,7 @@ on:
     paths:
       - 'prismModules/Vk.Dbp.DeviceModule/**'
       - 'prismModules/Vk.Dbp.AccountModule/**'
+      - 'prismModules/Vk.Dbp.WorkshopModule/**'
       - 'src/Vk.Dbp.WpfWindow/Themes/**'
       - 'scripts/build-antd-device-preview.ps1'
       - 'scripts/verify-antd-view-contracts.ps1'

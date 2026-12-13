@@ -14,4 +14,13 @@
 		<ProjectReference Include="..\..\src\Vk.Dbp.Services\Vk.Dbp.Service.csproj" />
 		<ProjectReference Include="..\..\src\Vk.Dbp.Contracts\Vk.Dbp.Contracts.csproj" />
 	</ItemGroup>
+    <!-- The default build keeps original workshop views. -->
+    <ItemGroup Condition="'$(UseAntdPreview)' == 'true'">
+        <PackageReference Include="Vktun.Antd.Wpf" Version="[2.0.0-preview.1]" />
+        <Page Remove="Views/Dashboard.xaml;Views/Production.xaml;Views/ProductionRecord.xaml;Views/AlarmRecord.xaml;Views/AuditRecord.xaml;Views/SelfCheck.xaml" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(UseAntdPreview)' != 'true'">
+        <Page Remove="Views/Dashboard.Antd.xaml;Views/Production.Antd.xaml;Views/ProductionRecord.Antd.xaml;Views/AlarmRecord.Antd.xaml;Views/AuditRecord.Antd.xaml;Views/SelfCheck.Antd.xaml" />
+        <Compile Remove="Preview/AntdPreviewScope.cs" />
+    </ItemGroup>
 </Project>

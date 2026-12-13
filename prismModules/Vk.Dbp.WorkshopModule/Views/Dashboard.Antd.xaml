@@ -1,0 +1,34 @@
+﻿<UserControl x:Class="Vk.Dbp.WorkshopModule.Views.Dashboard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:antd="clr-namespace:Vktun.Antd.Wpf;assembly=Vktun.Antd.Wpf"
+             xmlns:core="clr-namespace:Vktun.Antd;assembly=Vktun.Antd.Core"
+             xmlns:preview="clr-namespace:Vk.Dbp.WorkshopModule.Preview"
+             preview:AntdPreviewScope.Enabled="True"
+             preview:AntdPreviewScope.Mode="{DynamicResource Dbp.AntdPreview.ThemeMode}"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:Vk.Dbp.WorkshopModule.Views"
+             mc:Ignorable="d"  
+             xmlns:prism="http://prismlibrary.com/"             
+            prism:ViewModelLocator.AutoWireViewModel="True"
+             d:DesignHeight="450" d:DesignWidth="800">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries><antd:AntdThemeResources /></ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Grid Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgLayout}}" Margin="12">
+        <StackPanel>
+            <TextBlock Text="生产工作台" FontSize="22" FontWeight="SemiBold"
+                       Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}" Margin="0,0,0,14"/>
+            <antd:Card Header="{Binding Title}" HorizontalContentAlignment="Stretch">
+                <antd:Statistic Title="页面访问次数" Value="{Binding PageViews}" />
+            </antd:Card>
+            <antd:Card Header="业务接入状态" Margin="0,12,0,0">
+                <antd:Empty Description="尚未接入生产指标数据源" />
+            </antd:Card>
+        </StackPanel>
+    </Grid>
+</UserControl>
