@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $views = Join-Path $root 'prismModules/Vk.Dbp.DeviceModule/Views'
-foreach ($view in @('DeviceManagementView','HistoryQueryView')) {
+foreach ($view in @('DeviceManagementView','HistoryQueryView','DeviceMonitorView','ReportCenterView')) {
     [xml]$legacy = Get-Content (Join-Path $views "$view.xaml") -Raw
     [xml]$preview = Get-Content (Join-Path $views "$view.Antd.xaml") -Raw
     $ns = 'http://schemas.microsoft.com/winfx/2006/xaml'
@@ -15,9 +15,15 @@ foreach ($view in @('DeviceManagementView','HistoryQueryView')) {
             $_.Value.StartsWith('{Binding ')
         } | ForEach-Object { $_.Value } | Sort-Object -Unique)
     }
+    $invalidPropertyElements = @($preview.SelectNodes('//*') | Where-Object {
+        $_.LocalName.Contains('.') -and @($_.Attributes | Where-Object { $_.NamespaceURI -ne 'http://www.w3.org/2000/xmlns/' }).Count -gt 0
+    })
+    if ($invalidPropertyElements.Count -gt 0) {
+        throw "$view has attributes on XAML property elements: $($invalidPropertyElements.Name -join ', ')"
+    }
     $difference = Compare-Object (Get-Contract $legacy) (Get-Contract $preview)
     if ($difference) { $difference | Out-String | Write-Host; throw "$view binding contract changed." }
-    if ($view -eq 'HistoryQueryView' -and -not ($preview.SelectNodes('//@*') | Where-Object {
+    if ($view -in @('HistoryQueryView','DeviceMonitorView') -and -not ($preview.SelectNodes('//@*') | Where-Object {
         $_.LocalName -eq 'Name' -and $_.Value -eq 'TrendPlot'
     })) { throw 'ScottPlot bridge name changed.' }
     Write-Host "$($view): binding contract preserved."

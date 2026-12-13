@@ -53,7 +53,7 @@
             </antd:ProTable.ToolbarContent>
             <antd:Table ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}"
                           AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" TableSize="Middle" Bordered="True" Loading="{Binding IsLoading}" EmptyText="暂无设备，请新增或刷新">
-                    <antd:Table.Columns TableSize="Small" Bordered="True" EmptyText="暂无记录">
+                    <antd:Table.Columns>
                         <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="50"/>
                         <DataGridTextColumn Header="设备编码" Binding="{Binding Code}" Width="150"/>
                         <DataGridTextColumn Header="设备名称" Binding="{Binding Name}" Width="*"/>
@@ -128,7 +128,7 @@
 
                     <antd:Table Grid.Row="1" ItemsSource="{Binding Points}" SelectedItem="{Binding SelectedPoint}"
                               AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" TableSize="Small" Bordered="True" EmptyText="暂无记录">
-                        <antd:Table.Columns TableSize="Small" Bordered="True" EmptyText="暂无记录">
+                        <antd:Table.Columns>
                             <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="50"/>
                             <DataGridTextColumn Header="点位编码" Binding="{Binding Code}" Width="150"/>
                             <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="*"/>
@@ -166,7 +166,7 @@
 
                     <antd:Table Grid.Row="1" ItemsSource="{Binding Commands}" SelectedItem="{Binding SelectedCommand}"
                               AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" TableSize="Middle" Bordered="True" EmptyText="暂无记录">
-                        <antd:Table.Columns TableSize="Small" Bordered="True" EmptyText="暂无记录">
+                        <antd:Table.Columns>
                             <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="50"/>
                             <DataGridTextColumn Header="命令编码" Binding="{Binding Code}" Width="150"/>
                             <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="*"/>

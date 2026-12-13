@@ -1,4 +1,4 @@
-# Device module Antd migration (phase 1)
+# Device module Antd migration (phases 1–2)
 
 Opt-in integration of Vktun.Antd.Wpf 2.0.0-preview.1 into the actual Prism DeviceModule. Default builds retain the original XAML and do not restore Antd.
 
@@ -21,9 +21,15 @@ This builds the real host with `UseAntdPreview=true`. It does not start the app 
 
 CI verifies command/data binding strings and builds both the default host and the opt-in host from locally packed pinned upstream source. Runtime selection/command behavior, mixed HandyControl/Antd popups and actual dark/light visuals remain manual gates. Scope uses the existing host theme marker, maps Light to Enterprise and Dark to IndustrialDark, and never installs Antd resources globally.
 
+## Phase 2 additions
+
+- DeviceMonitorView: Antd Table and refresh button, token-based alarm row backgrounds and explicit bad-quality text; retains ListBox selection, pause command, status brushes and ScottPlot rendering. Adds resizable list/chart regions.
+- ReportCenterView: all three report tables, Select, Input and Antd action buttons; preserves original report kind/date/time filters, native tabs, chart/export services and command bindings.
+- Corrects phase 1 XAML property element compilation errors; source verifier now rejects attributes on property elements.
+
 ## Next phases
 
 1. Validate these two views with simulated/test devices and real permissions.
-2. Migrate read-only monitoring and report query views, retaining charts and export.
+2. Validate migrated read-only monitoring and report views, including alarm contrast and actual export.
 3. Migrate edit dialogs only after validation and safe write paths are tested.
 4. Migrate shell and global themes last; retire HandyControl only after all remaining dependencies are audited.

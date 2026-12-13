@@ -132,7 +132,7 @@
         <Border Grid.Row="3" BorderBrush="{DynamicResource {x:Static core:AntdResourceKeys.BrushBorderSecondary}}" BorderThickness="1" CornerRadius="4">
             <antd:Table ItemsSource="{Binding CurrentSamples}"
                       AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" TableSize="Small" Bordered="True" Loading="{Binding IsQuerying}" EmptyText="暂无历史记录，请选择设备和点位后查询">
-                <antd:Table.Columns TableSize="Small" Bordered="True" EmptyText="暂无记录">
+                <antd:Table.Columns>
                     <DataGridTextColumn Header="时间" Binding="{Binding Timestamp, StringFormat={}{0:yyyy-MM-dd HH:mm:ss}}" Width="200"/>
                     <DataGridTextColumn Header="数值" Binding="{Binding Value, StringFormat={}{0:0.####}}" Width="*"/>
                 </antd:Table.Columns>
