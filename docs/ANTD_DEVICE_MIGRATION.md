@@ -44,3 +44,11 @@ The same `UseAntdPreview=true` switch selects three AccountModule alternate view
 - AccountModule owns a scoped theme bridge with the same host marker, not a global resource override.
 
 Authorization tree / permission assignment, authentication, password changes, and edit dialogs are explicitly not migrated yet. Source contract verification is not a runtime authorization test. Validate user page queries, permission denial, organization member movement, and visual behavior in a non-production environment before enabling by default.
+
+## Phase 4 — audit and settings
+
+AuditLogView: Table, Input, Select and Antd buttons; preserves date filters, original detail text, audit export and selection.
+SystemSettingsView: scoped theme, Antd Checkbox and save/reset Button; preserves the existing integer timeout editor, validation range and save logic.
+AlarmConfigView: scoped theme, Antd Input for single-line text, Checkbox, Select, Button and Divider; list selection styling and splitter. Retains HandyControl NumericUpDown for threshold/priority/timeout and multiline description editor until upstream binding and input semantics are verified. Existing alarm settings commands and data model untouched.
+
+Permission assignment is currently a flat list of independently selected permission IDs. Parent-child cascade would change authorization semantics, so no automatic propagation is introduced. Any future tree grouping must preserve explicit granted IDs. No runtime validation or production changes are claimed.

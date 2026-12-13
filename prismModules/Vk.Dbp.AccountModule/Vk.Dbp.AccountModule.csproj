@@ -23,10 +23,10 @@
   <!-- Use the same opt-in build flag as DeviceModule. -->
   <ItemGroup Condition="'$(UseAntdPreview)' == 'true'">
     <PackageReference Include="Vktun.Antd.Wpf" Version="[2.0.0-preview.1]" />
-    <Page Remove="Views/UserManagementView.xaml;Views/RoleManagementView.xaml;Views/OrganizationManagementView.xaml" />
+    <Page Remove="Views/UserManagementView.xaml;Views/RoleManagementView.xaml;Views/OrganizationManagementView.xaml;Views/AuditLogView.xaml;Views/SystemSettingsView.xaml;Views/AlarmConfigView.xaml" />
   </ItemGroup>
   <ItemGroup Condition="'$(UseAntdPreview)' != 'true'">
-    <Page Remove="Views/UserManagementView.Antd.xaml;Views/RoleManagementView.Antd.xaml;Views/OrganizationManagementView.Antd.xaml" />
+    <Page Remove="Views/UserManagementView.Antd.xaml;Views/RoleManagementView.Antd.xaml;Views/OrganizationManagementView.Antd.xaml;Views/AuditLogView.Antd.xaml;Views/SystemSettingsView.Antd.xaml;Views/AlarmConfigView.Antd.xaml" />
     <Compile Remove="Preview/AntdPreviewScope.cs" />
   </ItemGroup>
 

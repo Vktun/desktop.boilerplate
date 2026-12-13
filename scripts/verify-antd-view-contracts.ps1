@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $modules = @{
     'Vk.Dbp.DeviceModule' = @('DeviceManagementView','HistoryQueryView','DeviceMonitorView','ReportCenterView')
-    'Vk.Dbp.AccountModule' = @('UserManagementView','RoleManagementView','OrganizationManagementView')
+    'Vk.Dbp.AccountModule' = @('UserManagementView','RoleManagementView','OrganizationManagementView','AuditLogView','SystemSettingsView','AlarmConfigView')
 }
 foreach ($module in $modules.Keys) {
   $views = Join-Path $root "prismModules/$module/Views"

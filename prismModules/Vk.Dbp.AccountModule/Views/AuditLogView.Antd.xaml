@@ -1,0 +1,91 @@
+<UserControl
+    x:Class="Vk.Dbp.AccountModule.Views.AuditLogView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:prism="http://prismlibrary.com/"
+    xmlns:antd="clr-namespace:Vktun.Antd.Wpf;assembly=Vktun.Antd.Wpf"
+    xmlns:core="clr-namespace:Vktun.Antd;assembly=Vktun.Antd.Core"
+    xmlns:preview="clr-namespace:Vk.Dbp.AccountModule.Preview"
+    preview:AntdPreviewScope.Enabled="True"
+    preview:AntdPreviewScope.Mode="{DynamicResource Dbp.AntdPreview.ThemeMode}"
+    prism:ViewModelLocator.AutoWireViewModel="True">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <antd:AntdThemeResources />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Grid Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgLayout}}" Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="150"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Text="审计日志"
+                   FontSize="20"
+                   FontWeight="Bold"
+                   Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}"
+                   Margin="0,0,0,16"/>
+
+        <WrapPanel Grid.Row="1" Margin="0,0,0,12" VerticalAlignment="Center">
+            <TextBlock Text="开始" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <DatePicker SelectedDate="{Binding StartDate, Mode=TwoWay}" Width="130" Margin="0,0,12,0"/>
+
+            <TextBlock Text="结束" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <DatePicker SelectedDate="{Binding EndDate, Mode=TwoWay}" Width="130" Margin="0,0,12,0"/>
+
+            <TextBlock Text="模块" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <antd:Input Size="Small" AllowClear="True" Text="{Binding ModuleFilter, UpdateSourceTrigger=PropertyChanged}" Width="130" Margin="0,0,12,0"/>
+
+            <TextBlock Text="操作" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <antd:Select ShowSearch="False" AllowClear="False" ItemsSource="{Binding ActionTypes}" SelectedItem="{Binding SelectedActionType}" Width="100" Margin="0,0,12,0"/>
+
+            <TextBlock Text="结果" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <antd:Select ShowSearch="False" AllowClear="False" ItemsSource="{Binding ResultOptions}" SelectedItem="{Binding SelectedResult}" Width="80" Margin="0,0,12,0"/>
+
+            <antd:Button Size="Middle" Type="Primary" Content="查询" Command="{Binding SearchCommand}" Width="72" Margin="0,0,8,0"/>
+            <antd:Button Size="Middle" Type="Default" Content="全部" Command="{Binding LoadCommand}" Width="72" Margin="0,0,8,0"/>
+            <antd:Button Size="Middle" Type="Default" Content="导出" Command="{Binding ExportCommand}" Width="72"/>
+        </WrapPanel>
+
+        <antd:Table Grid.Row="2"
+                  ItemsSource="{Binding AuditLogs}"
+                  SelectedItem="{Binding SelectedLog, Mode=TwoWay}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  CanUserAddRows="False"
+                  EnableRowVirtualization="True"
+                  VirtualizingStackPanel.IsVirtualizing="True"
+                  VirtualizingStackPanel.VirtualizationMode="Recycling" TableSize="Small" Bordered="True" Loading="{Binding IsLoading}" EmptyText="暂无审计记录">
+            <antd:Table.Columns>
+                <DataGridTextColumn Header="时间" Binding="{Binding OperationTime, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}" Width="150"/>
+                <DataGridTextColumn Header="用户" Binding="{Binding Username}" Width="110"/>
+                <DataGridTextColumn Header="模块" Binding="{Binding Module}" Width="110"/>
+                <DataGridTextColumn Header="操作" Binding="{Binding ActionType}" Width="90"/>
+                <DataGridCheckBoxColumn Header="成功" Binding="{Binding IsSuccess}" Width="60"/>
+                <DataGridTextColumn Header="描述" Binding="{Binding Description}" Width="*"/>
+                <DataGridTextColumn Header="失败原因" Binding="{Binding FailureReason}" Width="180"/>
+            </antd:Table.Columns>
+        </antd:Table>
+
+        <Border Grid.Row="3" Margin="0,12,0,0" Padding="12"
+                Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgContainer}}"
+                BorderBrush="{DynamicResource {x:Static core:AntdResourceKeys.BrushBorderSecondary}}" BorderThickness="1"
+                CornerRadius="{DynamicResource {x:Static core:AntdResourceKeys.BorderRadiusMiddle}}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="日志详情" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                <TextBox Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}" Text="{Binding DetailsText, Mode=OneWay}"
+                     IsReadOnly="True"
+                     TextWrapping="Wrap"
+                     VerticalScrollBarVisibility="Auto"
+                     BorderThickness="0"
+                     Background="Transparent"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>
