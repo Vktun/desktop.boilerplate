@@ -73,4 +73,15 @@
 	  </PackageReference>
 	</ItemGroup>
 
+  <PropertyGroup Condition="'$(UseAntdPreview)' == 'true'">
+    <DefineConstants>$(DefineConstants);ANTD_PREVIEW</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseAntdPreview)' == 'true'">
+    <PackageReference Include="Vktun.Antd.Wpf" Version="[2.0.0-preview.1]" />
+    <Page Remove="MainWindow.xaml;Layout/HeaderView.xaml;Layout/DefaultContentView.xaml" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseAntdPreview)' != 'true'">
+    <Page Remove="MainWindow.Antd.xaml;Layout/HeaderView.Antd.xaml;Layout/DefaultContentView.Antd.xaml" />
+    <Compile Remove="Preview/AntdPreviewScope.cs" />
+  </ItemGroup>
 </Project>

@@ -11,12 +11,18 @@ using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 
+#if ANTD_PREVIEW
+using ShellWindow = Vktun.Antd.Wpf.AntdWindow;
+#else
+using ShellWindow = System.Windows.Window;
+#endif
+
 namespace Dabp.WpfWindow
 {
     /// <summary>
     /// Interaction logic for MainWindow.xaml
     /// </summary>
-    public partial class MainWindow : Window
+    public partial class MainWindow : ShellWindow
     {
         public MainWindow(RegionManager regionManager)
         {

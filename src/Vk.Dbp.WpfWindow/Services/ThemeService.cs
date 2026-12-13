@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Linq;
 using System.Windows;
 using Dabp.Services.Settings;
 using Dabp.Utils.Exceptions;
@@ -36,7 +37,7 @@ namespace Dabp.WpfWindow.Services
         public ThemeService(IAppSettingsService appSettingsService)
         {
             _appSettingsService = appSettingsService ?? throw new ArgumentNullException(nameof(appSettingsService));
-            _currentTheme = GetSavedTheme() ?? LightTheme;
+            _currentTheme = NormalizeTheme(GetSavedTheme()) ?? LightTheme;
 
             ApplyThemeResourceDictionary(_currentTheme);
             Debug.WriteLine($"[ThemeService] Initialized theme: {_currentTheme}");
@@ -48,44 +49,28 @@ namespace Dabp.WpfWindow.Services
 
         public void SetTheme(string themeName)
         {
-            if (string.IsNullOrWhiteSpace(themeName))
-            {
+            var normalized = NormalizeTheme(themeName);
+            if (normalized is null || normalized == _currentTheme)
                 return;
-            }
 
-            if (!string.Equals(themeName, LightTheme, StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(themeName, DarkTheme, StringComparison.OrdinalIgnoreCase))
+            var oldTheme = _currentTheme;
+            // Load the resource dictionary before changing persisted/current state.
+            ApplyThemeResourceDictionary(normalized);
+            _currentTheme = normalized;
+            SaveTheme(normalized);
+
+            ThemeChanged?.Invoke(this, new ThemeChangedEventArgs
             {
-                return;
-            }
+                OldTheme = oldTheme,
+                NewTheme = normalized
+            });
+        }
 
-            if (string.Equals(themeName, _currentTheme, StringComparison.OrdinalIgnoreCase))
-            {
-                return;
-            }
-
-            string oldTheme = _currentTheme;
-            _currentTheme = themeName;
-
-            try
-            {
-                ApplyThemeResourceDictionary(themeName);
-                SaveTheme(themeName);
-
-                ThemeChanged?.Invoke(this, new ThemeChangedEventArgs
-                {
-                    OldTheme = oldTheme,
-                    NewTheme = themeName
-                });
-            }
-            catch (Exception ex) when (
-                ExpectedOperationExceptionFilter.IsExpectedFileOperationException(ex) ||
-                ex is InvalidOperationException ||
-                ex is UriFormatException)
-            {
-                _currentTheme = oldTheme;
-                throw;
-            }
+        private static string? NormalizeTheme(string? themeName)
+        {
+            if (string.Equals(themeName, LightTheme, StringComparison.OrdinalIgnoreCase)) return LightTheme;
+            if (string.Equals(themeName, DarkTheme, StringComparison.OrdinalIgnoreCase)) return DarkTheme;
+            return null;
         }
 
         public string[] GetAvailableThemes()
@@ -101,28 +86,34 @@ namespace Dabp.WpfWindow.Services
                 return;
             }
 
-            var mergedDictionaries = app.Resources.MergedDictionaries;
-            for (int index = mergedDictionaries.Count - 1; index >= 0; index--)
+            app.Dispatcher.VerifyAccess();
+            var replacement = new ResourceDictionary
             {
-                ResourceDictionary dictionary = mergedDictionaries[index];
-                string? source = dictionary.Source?.ToString();
-                if (string.IsNullOrWhiteSpace(source))
-                {
-                    continue;
-                }
+                Source = new Uri($"pack://application:,,,/Themes/{themeName}Theme.xaml", UriKind.Absolute)
+            };
+            var mergedDictionaries = app.Resources.MergedDictionaries;
+            var themeIndexes = Enumerable.Range(0, mergedDictionaries.Count)
+                .Where(index => IsLegacyTheme(mergedDictionaries[index])).ToArray();
 
-                if (source.EndsWith("/Themes/LightTheme.xaml", StringComparison.OrdinalIgnoreCase) ||
-                    source.EndsWith("/Themes/DarkTheme.xaml", StringComparison.OrdinalIgnoreCase))
-                {
-                    mergedDictionaries.RemoveAt(index);
-                }
+            if (themeIndexes.Length == 0)
+            {
+                mergedDictionaries.Add(replacement);
+                return;
             }
 
-            string uriPath = $"pack://application:,,,/Themes/{themeName}Theme.xaml";
-            mergedDictionaries.Add(new ResourceDictionary
-            {
-                Source = new Uri(uriPath, UriKind.Absolute)
-            });
+            // Replace the active dictionary at its existing precedence; no
+            // intermediate empty theme and no global Antd style replacement.
+            mergedDictionaries[themeIndexes[^1]] = replacement;
+            for (int i = themeIndexes.Length - 2; i >= 0; i--)
+                mergedDictionaries.RemoveAt(themeIndexes[i]);
+        }
+
+        private static bool IsLegacyTheme(ResourceDictionary dictionary)
+        {
+            var source = dictionary.Source?.ToString();
+            return source is not null &&
+                (source.EndsWith("/Themes/LightTheme.xaml", StringComparison.OrdinalIgnoreCase) ||
+                 source.EndsWith("/Themes/DarkTheme.xaml", StringComparison.OrdinalIgnoreCase));
         }
 
         private string? GetSavedTheme()

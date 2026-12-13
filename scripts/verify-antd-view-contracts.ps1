@@ -81,3 +81,25 @@ foreach ($module in $modules.Keys) {
     Write-Host "$($view): binding contract preserved."
 }
 }
+
+# Host shell contracts: alternate XAML must keep the two Prism regions and all
+# existing header command/parameter pairs and permission visibility bindings.
+$hostPath = Join-Path $root 'src/Vk.Dbp.WpfWindow'
+function Compare-Values($before, $after, [string]$message) {
+    $difference = Compare-Object (@('__sentinel__') + @($before)) (@('__sentinel__') + @($after))
+    if ($difference) { $difference | Out-String | Write-Host; throw $message }
+}
+[xml]$oldShell = Get-Content (Join-Path $hostPath 'MainWindow.xaml') -Raw
+[xml]$newShell = Get-Content (Join-Path $hostPath 'MainWindow.Antd.xaml') -Raw
+Compare-Values @($oldShell.SelectNodes('//@*') | Where-Object { $_.LocalName -eq 'RegionManager.RegionName' } | ForEach-Object Value) @($newShell.SelectNodes('//@*') | Where-Object { $_.LocalName -eq 'RegionManager.RegionName' } | ForEach-Object Value) 'Shell Prism region contract changed.'
+[xml]$oldHeader = Get-Content (Join-Path $hostPath 'Layout/HeaderView.xaml') -Raw
+[xml]$newHeader = Get-Content (Join-Path $hostPath 'Layout/HeaderView.Antd.xaml') -Raw
+function Get-HeaderCommands([xml]$document) {
+    @($document.SelectNodes('//*[@Command]') | ForEach-Object {
+        $_.GetAttribute('Command') + '|' + $_.GetAttribute('CommandParameter') + '|' + $_.GetAttribute('Visibility') + '|' + $_.GetAttribute('IsEnabled')
+    } | Sort-Object -Unique)
+}
+$oldCommands = @(Get-HeaderCommands $oldHeader)
+$newCommands = @(Get-HeaderCommands $newHeader | Where-Object { -not $_.StartsWith('{Binding LockCommand}|') })
+Compare-Values $oldCommands $newCommands 'Header command, parameter or permission contract changed.'
+Write-Host 'Shell and header contracts preserved.'
