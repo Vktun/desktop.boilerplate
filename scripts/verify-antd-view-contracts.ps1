@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $modules = @{
     'Vk.Dbp.DeviceModule' = @('DeviceManagementView','HistoryQueryView','DeviceMonitorView','ReportCenterView')
-    'Vk.Dbp.AccountModule' = @('UserManagementView','RoleManagementView','OrganizationManagementView','AuditLogView','SystemSettingsView','AlarmConfigView')
+    'Vk.Dbp.AccountModule' = @('UserManagementView','RoleManagementView','OrganizationManagementView','AuditLogView','SystemSettingsView','AlarmConfigView','PermissionManagementView','PermissionAssignDialog','UserEditDialog','RoleEditDialog')
 }
 foreach ($module in $modules.Keys) {
   $views = Join-Path $root "prismModules/$module/Views"
@@ -16,7 +16,7 @@ foreach ($module in $modules.Keys) {
     }
     function Get-Contract([xml]$document) {
         @($document.SelectNodes('//@*') | Where-Object {
-            $_.LocalName -in @('Command','RefreshCommand','SearchCommand','ExportCommand','CommandParameter','ItemsSource','SelectedItem') -and
+            $_.LocalName -in @('Command','RefreshCommand','SearchCommand','ExportCommand','CommandParameter','ItemsSource','SelectedItem','Source') -and
             $_.Value.StartsWith('{Binding ')
         } | ForEach-Object { $_.Value } | Sort-Object -Unique)
     }
@@ -27,6 +27,12 @@ foreach ($module in $modules.Keys) {
         throw "$view has attributes on XAML property elements: $($invalidPropertyElements.Name -join ', ')"
     }
     $difference = Compare-Object (Get-Contract $legacy) (Get-Contract $preview)
+    if ($view -eq 'PermissionAssignDialog') {
+        # The exact same Permissions collection is now exposed via CollectionViewSource.
+        $difference = @($difference | Where-Object {
+            -not ($_.SideIndicator -eq '=>' -and $_.InputObject -eq '{Binding Source={StaticResource PermissionGroups}}')
+        })
+    }
     if ($view -eq 'OrganizationManagementView') {
         $difference = @($difference | Where-Object {
             -not ($_.SideIndicator -eq '=>' -and $_.InputObject -eq '{Binding Children}')

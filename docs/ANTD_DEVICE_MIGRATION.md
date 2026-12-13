@@ -52,3 +52,11 @@ SystemSettingsView: scoped theme, Antd Checkbox and save/reset Button; preserves
 AlarmConfigView: scoped theme, Antd Input for single-line text, Checkbox, Select, Button and Divider; list selection styling and splitter. Retains HandyControl NumericUpDown for threshold/priority/timeout and multiline description editor until upstream binding and input semantics are verified. Existing alarm settings commands and data model untouched.
 
 Permission assignment is currently a flat list of independently selected permission IDs. Parent-child cascade would change authorization semantics, so no automatic propagation is introduced. Any future tree grouping must preserve explicit granted IDs. No runtime validation or production changes are claimed.
+
+## Phase 5 — permission and edit dialogs
+
+PermissionManagementView uses Antd Table, Select, Input, Checkbox and Button, with semantic status colors and loading/empty feedback. The HandyControl drawer, editable module ComboBox, sort-order editor and multiline description remain intentionally unchanged until their interaction contracts are verified.
+
+PermissionAssignDialog groups the existing Permissions collection by Permission.Module via a view-local CollectionViewSource. Each checkbox remains bound to the original PermissionItem.IsSelected; no parent/group checkbox or cascade grant is introduced. Select all, clear all, confirm and cancel remain the existing commands. UserEditDialog and RoleEditDialog replace single-line fields, checkboxes and buttons. Native PasswordBox and its command parameter, multiline fields, Popup and HandyControl Window shells are retained. No password storage, hashing, role ID, audit, or authorization service changes.
+
+Upstream package CI is pinned to 963f7d5 (numeric/date editor binding fix verified upstream). This does not imply runtime validation of the mixed controls. Verify authorization denial, explicitly granted IDs, cancellation and password creation in a test environment before enabling by default.
