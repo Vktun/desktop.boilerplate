@@ -183,6 +183,7 @@ namespace Dabp.WpfWindow
             containerRegistry.RegisterSingleton<IUserSession, UserSession>();
             containerRegistry.RegisterSingleton<IExportService, ExportService>();
             containerRegistry.RegisterSingleton<IUiDialogService, UiDialogService>();
+            containerRegistry.RegisterSingleton<IUiFeedbackService, UiFeedbackService>();
             containerRegistry.RegisterSingleton<IAppStartupService, AppStartupService>();
             containerRegistry.RegisterSingleton<ILockScreenService, LockScreenService>();
             containerRegistry.RegisterSingleton<ISessionTimeoutService, SessionTimeoutService>();

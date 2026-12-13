@@ -1,0 +1,108 @@
+<UserControl x:Class="Vk.Dbp.WpfWindow.Views.AppNotificationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:antd="clr-namespace:Vktun.Antd.Wpf;assembly=Vktun.Antd.Wpf"
+             xmlns:core="clr-namespace:Vktun.Antd;assembly=Vktun.Antd.Core"
+             xmlns:preview="clr-namespace:Dabp.WpfWindow.Preview"
+             preview:AntdPreviewScope.Enabled="True"
+             preview:AntdPreviewScope.Mode="{DynamicResource Dbp.AntdPreview.ThemeMode}"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:Vk.Dbp.WpfWindow.Views"
+             xmlns:converters="clr-namespace:Dabp.WpfWindow.Converters"
+             xmlns:hc="https://handyorg.github.io/handycontrol"
+             xmlns:prism="http://prismlibrary.com/"
+             prism:ViewModelLocator.AutoWireViewModel="True"
+             Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgContainer}}"
+             mc:Ignorable="d" 
+             MinWidth="340" MinHeight="360">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries><antd:AntdThemeResources /></ResourceDictionary.MergedDictionaries>
+            <converters:InverseBooleanToVisibilityConverter x:Key="UnreadVisibilityConverter"/>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushPrimary}}" Padding="15,10">
+            <Grid>
+                <TextBlock Text="通知中心" FontSize="16" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <TextBlock Text="{Binding UnreadCount, StringFormat='未读: {0}'}" 
+                               Foreground="White" VerticalAlignment="Center" Margin="0,0,15,0"/>
+                    <antd:Button Size="Small" Type="Primary" Content="全部已读" Command="{Binding MarkAllAsReadCommand}" FontSize="12"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1" Padding="10,5" Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgLayout}}">
+            <antd:Button Size="Small" Type="Default" Content="刷新" Command="{Binding LoadCommand}" HorizontalAlignment="Right"/>
+        </Border>
+
+        <!-- 虚拟化列表：ItemsControl 自管滚动（外置 ScrollViewer 会使面板拿到无限高度、虚拟化失效） -->
+        <ItemsControl Grid.Row="2" ItemsSource="{Binding Notifications}"
+                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                      ScrollViewer.CanContentScroll="True">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.Template>
+                <ControlTemplate TargetType="ItemsControl">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsPresenter />
+                    </ScrollViewer>
+                </ControlTemplate>
+            </ItemsControl.Template>
+            <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border BorderBrush="{DynamicResource {x:Static core:AntdResourceKeys.BrushBorderSecondary}}" BorderThickness="0,0,0,1" Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgContainer}}">
+                            <Grid Margin="15,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Width="8" Height="8" CornerRadius="4" 
+                                        Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushError}}" 
+                                        Visibility="{Binding IsRead, Converter={StaticResource UnreadVisibilityConverter}}"
+                                        VerticalAlignment="Center" Margin="0,0,10,0"/>
+
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="13" 
+                                               Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}"/>
+                                    <TextBlock Text="{Binding Content}" FontSize="12" 
+                                               Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"
+                                               TextWrapping="Wrap" Margin="0,5,0,0" MaxHeight="60"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                        <TextBlock Text="{Binding Type}" FontSize="11" 
+                                                   Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushPrimary}}" Margin="0,0,10,0"/>
+                                        <TextBlock Text="{Binding CreatedTime, StringFormat='{}{0:MM-dd HH:mm}'}" 
+                                                   FontSize="11" Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" Orientation="Vertical" Margin="10,0,0,0">
+                                    <antd:Button Size="Small" Type="Default" Content="已读" Command="{Binding DataContext.MarkAsReadCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}" FontSize="11" Margin="0,0,0,5"
+                                            Visibility="{Binding IsRead, Converter={StaticResource UnreadVisibilityConverter}}"/>
+                                    <antd:Button Size="Small" Type="Default" Content="删除" Command="{Binding DataContext.DeleteNotificationCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}" FontSize="11"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <antd:Spin IsSpinning="{Binding IsLoading}" Grid.Row="2" Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}"
+                          VerticalAlignment="Center" HorizontalAlignment="Center"/>
+    </Grid>
+</UserControl>

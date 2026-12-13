@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.ComponentModel;
+using Prism.Commands;
 
 namespace Dabp.WpfWindow.Views
 {
@@ -15,6 +17,24 @@ namespace Dabp.WpfWindow.Views
 
             // 窗口加载时聚焦密码框
             Loaded += OnWindowLoaded;
+#if ANTD_PREVIEW
+            Closing += OnPreviewClosing;
+#endif
+        }
+
+#if ANTD_PREVIEW
+        private bool _allowClose;
+        internal void AllowClose() => _allowClose = true;
+        private void OnPreviewClosing(object? sender, CancelEventArgs e)
+        {
+            if (!_allowClose) e.Cancel = true;
+        }
+#endif
+        private void OnPasswordChanged(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is ViewModels.LockScreenViewModel vm &&
+                vm.UnlockCommand is DelegateCommand<PasswordBox> command)
+                command.RaiseCanExecuteChanged();
         }
 
         private void OnWindowLoaded(object sender, RoutedEventArgs e)

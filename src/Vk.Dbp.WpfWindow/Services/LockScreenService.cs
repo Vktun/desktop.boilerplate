@@ -21,6 +21,10 @@ namespace Dabp.WpfWindow.Services
         private readonly IUserSession _userSession;
 
         private LockScreenWindow? _lockScreenWindow;
+#if ANTD_PREVIEW
+        private System.Windows.Window? _disabledOwner;
+        private bool _ownerWasEnabled;
+#endif
 
         public bool IsLocked => _userSession.IsLocked;
 
@@ -52,7 +56,9 @@ namespace Dabp.WpfWindow.Services
             _userSession.Lock(reason);
 
             // 鏄剧ず Toast 鎻愮ず
+#if !ANTD_PREVIEW
             Growl.Warning($"浼氳瘽宸查攣瀹? {reason}");
+#endif
 
             // 瑙﹀彂閿佸睆浜嬩欢
             Locked?.Invoke(this, new LockScreenEventArgs
@@ -63,6 +69,9 @@ namespace Dabp.WpfWindow.Services
 
             // 鏄剧ず閿佸睆绐楀彛
             ShowLockScreenWindow(reason);
+#if ANTD_PREVIEW
+            _container.Resolve<IUiFeedbackService>().Show("会话已锁定", UiFeedbackKind.Warning);
+#endif
         }
 
         /// <summary>
@@ -111,11 +120,21 @@ namespace Dabp.WpfWindow.Services
 
                     Unlocked?.Invoke(this, EventArgs.Empty);
 
-                    Growl.Success("解锁成功");
+                    
+#if ANTD_PREVIEW
+                _container.Resolve<IUiFeedbackService>().Show("解锁成功", UiFeedbackKind.Success);
+#else
+                Growl.Success("解锁成功");
+#endif
                     return true;
                 }
 
+                
+#if ANTD_PREVIEW
+                _container.Resolve<IUiFeedbackService>().Show(transientError ? "解锁失败，请稍后重试" : "密码错误，请重新输入", UiFeedbackKind.Error);
+#else
                 Growl.Error(transientError ? "解锁失败，请稍后重试" : "密码错误，请重新输入");
+#endif
                 LogUnlockFailure(failureReason);
                 return false;
             });
@@ -194,6 +213,15 @@ namespace Dabp.WpfWindow.Services
                     _lockScreenWindow = new LockScreenWindow();
                     _lockScreenWindow.DataContext = viewModel;
                     _lockScreenWindow.Closed += OnLockScreenWindowClosed;
+#if ANTD_PREVIEW
+                    if (Application.Current.MainWindow is { IsVisible: true } owner)
+                    {
+                        _lockScreenWindow.Owner = owner;
+                        _disabledOwner = owner;
+                        _ownerWasEnabled = owner.IsEnabled;
+                        owner.IsEnabled = false;
+                    }
+#endif
                 }
                 else
                 {
@@ -215,8 +243,14 @@ namespace Dabp.WpfWindow.Services
                 if (_lockScreenWindow != null)
                 {
                     _lockScreenWindow.Closed -= OnLockScreenWindowClosed;
+#if ANTD_PREVIEW
+                    _lockScreenWindow.AllowClose();
+#endif
                     _lockScreenWindow.Close();
                     _lockScreenWindow = null;
+#if ANTD_PREVIEW
+                    RestoreOwner();
+#endif
                 }
             });
         }
@@ -224,9 +258,20 @@ namespace Dabp.WpfWindow.Services
         /// <summary>
         /// 閿佸睆绐楀彛鍏抽棴浜嬩欢澶勭悊
         /// </summary>
+#if ANTD_PREVIEW
+        private void RestoreOwner()
+        {
+            if (_disabledOwner is not null) _disabledOwner.IsEnabled = _ownerWasEnabled;
+            _disabledOwner = null;
+        }
+#endif
+
         private void OnLockScreenWindowClosed(object? sender, EventArgs e)
         {
             _lockScreenWindow = null;
+#if ANTD_PREVIEW
+            RestoreOwner();
+#endif
         }
     }
 }

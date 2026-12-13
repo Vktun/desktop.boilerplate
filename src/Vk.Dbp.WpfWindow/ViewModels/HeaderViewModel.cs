@@ -36,6 +36,9 @@ namespace Vk.Dbp.WpfWindow.ViewModels
         private IAlarmService? _alarmService;
         private readonly IEventAggregator _eventAggregator;
         private bool _isDisposed = false;
+#if ANTD_PREVIEW
+        private readonly Dabp.WpfWindow.Preview.PreviewCenterPresenter _centers = new();
+#endif
 
         private IAlarmService AlarmService => _alarmService ??= _container.Resolve<IAlarmService>();
 
@@ -240,6 +243,10 @@ namespace Vk.Dbp.WpfWindow.ViewModels
                 e.PropertyName == nameof(IUserSession.Permissions) ||
                 e.PropertyName == nameof(IUserSession.IsLocked))
             {
+#if ANTD_PREVIEW
+                if (!_userSession.IsLoggedIn || _userSession.IsLocked)
+                    _centers.CloseAll();
+#endif
                 UpdateUserInfo();
                 UpdateMenuVisibility();
                 LockCommand.RaiseCanExecuteChanged();
@@ -305,6 +312,9 @@ namespace Vk.Dbp.WpfWindow.ViewModels
             if (_isDisposed) return;
 
             _themeService.ThemeChanged -= OnThemeChanged;
+#if ANTD_PREVIEW
+            _centers.CloseAll();
+#endif
             if (_userSessionNotifier != null)
             {
                 _userSessionNotifier.PropertyChanged -= OnUserSessionPropertyChanged;
@@ -382,12 +392,22 @@ namespace Vk.Dbp.WpfWindow.ViewModels
 
         private void appNotification()
         {
+#if ANTD_PREVIEW
+            if (!_userSession.IsLoggedIn || _userSession.IsLocked) return;
+            _centers.ShowNotifications();
+#else
             HandyControl.Controls.Notification.Show(new AppNotificationView(), ShowAnimation.Fade, true);
+#endif
         }
 
         private void showAlarm()
         {
+#if ANTD_PREVIEW
+            if (!_userSession.IsLoggedIn || _userSession.IsLocked) return;
+            _centers.ShowAlarms();
+#else
             HandyControl.Controls.Notification.Show(new AppAlarmView(), ShowAnimation.Fade, true);
+#endif
         }
 
         private void handleAccountAction(string action)

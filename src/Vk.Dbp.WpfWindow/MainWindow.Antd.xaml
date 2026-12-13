@@ -36,5 +36,7 @@
             <ContentControl prism:RegionManager.RegionName="ContentRegion"
                             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
         </Border>
+        <preview:PreviewFeedbackHost x:Name="FeedbackHost" Grid.ColumnSpan="3" VerticalAlignment="Top"
+                                     HorizontalAlignment="Center" Margin="16" MaxWidth="560" Panel.ZIndex="10" IsHitTestVisible="False"/>
     </Grid>
 </antd:AntdWindow>

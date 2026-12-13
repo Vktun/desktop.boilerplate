@@ -103,3 +103,25 @@ $oldCommands = @(Get-HeaderCommands $oldHeader)
 $newCommands = @(Get-HeaderCommands $newHeader | Where-Object { -not $_.StartsWith('{Binding LockCommand}|') })
 Compare-Values $oldCommands $newCommands 'Header command, parameter or permission contract changed.'
 Write-Host 'Shell and header contracts preserved.'
+
+
+# Keep the three host feedback/session view contracts and original lock window behavior.
+foreach ($view in @('AppAlarmView','AppNotificationView','LockScreenWindow')) {
+    [xml]$legacy = Get-Content (Join-Path $hostPath "Views/$view.xaml") -Raw
+    [xml]$preview = Get-Content (Join-Path $hostPath "Views/$view.Antd.xaml") -Raw
+    Compare-Values @(Get-Contract $legacy) @(Get-Contract $preview) "$view feedback binding contract changed."
+    if ($view -eq 'LockScreenWindow') {
+        foreach ($attribute in @('WindowStyle','ResizeMode','Topmost','AllowsTransparency','WindowState')) {
+            if ($legacy.DocumentElement.GetAttribute($attribute) -ne $preview.DocumentElement.GetAttribute($attribute)) {
+                throw "Lock screen $attribute changed."
+            }
+        }
+        $oldPassword = $legacy.SelectSingleNode("//*[local-name()='PasswordBox']")
+        $newPassword = $preview.SelectSingleNode("//*[local-name()='PasswordBox']")
+        if ($oldPassword.GetAttribute('Name', $ns) -ne $newPassword.GetAttribute('Name', $ns) -or
+            $oldPassword.GetAttribute('KeyDown') -ne $newPassword.GetAttribute('KeyDown')) {
+            throw 'Lock screen password bridge changed.'
+        }
+    }
+    Write-Host "$($view): host binding contract preserved."
+}

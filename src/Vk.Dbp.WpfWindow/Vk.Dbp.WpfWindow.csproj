@@ -78,10 +78,10 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(UseAntdPreview)' == 'true'">
     <PackageReference Include="Vktun.Antd.Wpf" Version="[2.0.0-preview.1]" />
-    <Page Remove="MainWindow.xaml;Layout/HeaderView.xaml;Layout/DefaultContentView.xaml" />
+    <Page Remove="MainWindow.xaml;Layout/HeaderView.xaml;Layout/DefaultContentView.xaml;Views/AppAlarmView.xaml;Views/AppNotificationView.xaml;Views/LockScreenWindow.xaml" />
   </ItemGroup>
   <ItemGroup Condition="'$(UseAntdPreview)' != 'true'">
-    <Page Remove="MainWindow.Antd.xaml;Layout/HeaderView.Antd.xaml;Layout/DefaultContentView.Antd.xaml" />
+    <Page Remove="MainWindow.Antd.xaml;Layout/HeaderView.Antd.xaml;Layout/DefaultContentView.Antd.xaml;Views/AppAlarmView.Antd.xaml;Views/AppNotificationView.Antd.xaml;Views/LockScreenWindow.Antd.xaml" />
     <Compile Remove="Preview/AntdPreviewScope.cs" />
   </ItemGroup>
 </Project>

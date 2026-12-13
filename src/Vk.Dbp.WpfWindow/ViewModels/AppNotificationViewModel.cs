@@ -162,7 +162,9 @@ namespace Vk.Dbp.WpfWindow.ViewModels
                     return;
                 }
 
-                var notifications = await _notificationService.GetNotificationsByUserIdAsync(_userSession.UserId);
+                var userId = _userSession.UserId;
+                var notifications = await _notificationService.GetNotificationsByUserIdAsync(userId);
+                if (!_userSession.IsLoggedIn || _userSession.UserId != userId) return;
                 // Display list is capped; the unread badge reflects the full result set
                 Notifications = new ObservableCollection<Notification>(
                     notifications.Take(MaxDisplayedNotifications));
