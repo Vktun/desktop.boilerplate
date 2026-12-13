@@ -246,7 +246,7 @@
 
                             <TextBlock Grid.Row="6" Grid.Column="0" Text="排序" 
                                        Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}" VerticalAlignment="Center" Margin="0,0,0,10"/>
-                            <hc:NumericUpDown Grid.Row="6" Grid.Column="1"
+                            <antd:InputNumber x:Name="SortEditor" Precision="0" Step="1" Grid.Row="6" Grid.Column="1"
                                               Value="{Binding EditingPermission.SortOrder}"
                                               Minimum="0" Maximum="9999" Margin="0,0,0,10"/>
 
@@ -260,7 +260,20 @@
 
                     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
                         <antd:Button Size="Small" Type="Default" Content="取消" Command="{Binding CancelDialogCommand}" Margin="0,0,10,0"/>
-                        <antd:Button Size="Small" Type="Primary" Content="保存" Command="{Binding SavePermissionCommand}"/>
+                        <antd:Button Size="Small" Type="Primary" Content="保存" Command="{Binding SavePermissionCommand}">
+                    <antd:Button.Style>
+                        <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource {x:Type antd:Button}}">
+                            <Style.Triggers>
+                            <DataTrigger Binding="{Binding Value, ElementName=SortEditor}" Value="{x:Null}">
+                                <Setter Property="IsEnabled" Value="False"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Path=(Validation.HasError), ElementName=SortEditor}" Value="True">
+                                <Setter Property="IsEnabled" Value="False"/>
+                            </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </antd:Button.Style>
+                </antd:Button>
                     </StackPanel>
                 </Grid>
             </Border>

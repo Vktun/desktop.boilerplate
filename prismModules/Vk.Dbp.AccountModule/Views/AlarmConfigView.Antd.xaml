@@ -241,8 +241,8 @@
                             <antd:Checkbox Grid.Column="1" IsChecked="{Binding EditingConfig.AutoAcknowledge}" Margin="0,0,20,0"/>
                             <TextBlock Grid.Column="2" Text="超时时间:" VerticalAlignment="Center"
                                        Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
-                            <hc:NumericUpDown Grid.Column="3" Value="{Binding EditingConfig.AcknowledgeTimeout}"
-                                              Minimum="1" Maximum="1440" hc:InfoElement.Placeholder="分钟"/>
+                            <antd:InputNumber x:Name="AcknowledgeEditor" Precision="0" Step="1" Grid.Column="3" Value="{Binding EditingConfig.AcknowledgeTimeout}"
+                                              Minimum="1" Maximum="1440" Placeholder="分钟"/>
                         </Grid>
 
                         <Grid Margin="0,0,0,15">
@@ -254,7 +254,7 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="优先级:" VerticalAlignment="Center"
                                        Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
-                            <hc:NumericUpDown Grid.Column="1" Value="{Binding EditingConfig.Priority}"
+                            <antd:InputNumber x:Name="PriorityEditor" Precision="0" Step="1" Grid.Column="1" Value="{Binding EditingConfig.Priority}"
                                               Minimum="0" Maximum="100" Margin="0,0,10,0"/>
                             <TextBlock Grid.Column="2" Text="显示颜色:" VerticalAlignment="Center"
                                        Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
@@ -277,7 +277,26 @@
                 <Border Grid.Row="2" Padding="15" Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgContainer}}"
                         Visibility="{Binding IsEditing, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <antd:Button Size="Middle" Type="Primary" Content="保存" Command="{Binding SaveCommand}" Margin="0,0,10,0"/>
+                        <antd:Button Size="Middle" Type="Primary" Content="保存" Command="{Binding SaveCommand}" Margin="0,0,10,0">
+                    <antd:Button.Style>
+                        <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource {x:Type antd:Button}}">
+                            <Style.Triggers>
+                            <DataTrigger Binding="{Binding Value, ElementName=AcknowledgeEditor}" Value="{x:Null}">
+                                <Setter Property="IsEnabled" Value="False"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Path=(Validation.HasError), ElementName=AcknowledgeEditor}" Value="True">
+                                <Setter Property="IsEnabled" Value="False"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Value, ElementName=PriorityEditor}" Value="{x:Null}">
+                                <Setter Property="IsEnabled" Value="False"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Path=(Validation.HasError), ElementName=PriorityEditor}" Value="True">
+                                <Setter Property="IsEnabled" Value="False"/>
+                            </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </antd:Button.Style>
+                </antd:Button>
                         <antd:Button Size="Middle" Type="Default" Content="取消" Command="{Binding CancelCommand}"/>
                     </StackPanel>
                 </Border>

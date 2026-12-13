@@ -63,7 +63,7 @@
                                        FontSize="12" Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"
                                        Margin="0,5,0,0"/>
                         </StackPanel>
-                        <hc:NumericUpDown Grid.Column="1"
+                        <antd:InputNumber x:Name="TimeoutEditor" Precision="0" Step="1" Grid.Column="1"
                                           Value="{Binding SessionTimeoutMinutes, Mode=TwoWay}"
                                           Minimum="1" Maximum="480"
                                           HorizontalAlignment="Right"
@@ -78,7 +78,20 @@
                 <antd:Button Size="Middle" Type="Primary" Content="保存设置"
                         Command="{Binding SaveCommand}"
                         Width="100"
-                        Margin="0,0,10,0"/>
+                        Margin="0,0,10,0">
+                    <antd:Button.Style>
+                        <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource {x:Type antd:Button}}">
+                            <Style.Triggers>
+                            <DataTrigger Binding="{Binding Value, ElementName=TimeoutEditor}" Value="{x:Null}">
+                                <Setter Property="IsEnabled" Value="False"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Path=(Validation.HasError), ElementName=TimeoutEditor}" Value="True">
+                                <Setter Property="IsEnabled" Value="False"/>
+                            </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </antd:Button.Style>
+                </antd:Button>
                 <antd:Button Size="Middle" Type="Default" Content="重置"
                         Command="{Binding ResetCommand}"
                         Width="80"/>

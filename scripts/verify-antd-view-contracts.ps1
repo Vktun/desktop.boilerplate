@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $modules = @{
-    'Vk.Dbp.DeviceModule' = @('DeviceManagementView','HistoryQueryView','DeviceMonitorView','ReportCenterView')
+    'Vk.Dbp.DeviceModule' = @('DeviceManagementView','HistoryQueryView','DeviceMonitorView','ReportCenterView','DeviceEditDialog','PointEditDialog','CommandEditDialog')
     'Vk.Dbp.AccountModule' = @('UserManagementView','RoleManagementView','OrganizationManagementView','AuditLogView','SystemSettingsView','AlarmConfigView','PermissionManagementView','PermissionAssignDialog','UserEditDialog','RoleEditDialog')
 }
 foreach ($module in $modules.Keys) {
@@ -45,6 +45,9 @@ foreach ($module in $modules.Keys) {
     if ($view -eq 'OrganizationManagementView' -and -not ($preview.SelectNodes('//@*') | Where-Object {
         $_.LocalName -eq 'SelectedItemChanged' -and $_.Value -eq 'TreeView_SelectedItemChanged'
     })) { throw 'Organization selection bridge changed.' }
+    if ($view -eq 'DeviceEditDialog' -and -not ($preview.SelectNodes('//@*') | Where-Object {
+        $_.LocalName -eq 'SelectionChanged' -and $_.Value -eq 'Protocol_SelectionChanged'
+    })) { throw 'Device protocol selection bridge changed.' }
     Write-Host "$($view): binding contract preserved."
 }
 }

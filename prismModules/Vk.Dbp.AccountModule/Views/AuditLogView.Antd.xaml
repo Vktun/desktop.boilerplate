@@ -34,10 +34,10 @@
 
         <WrapPanel Grid.Row="1" Margin="0,0,0,12" VerticalAlignment="Center">
             <TextBlock Text="开始" VerticalAlignment="Center" Margin="0,0,6,0"/>
-            <DatePicker SelectedDate="{Binding StartDate, Mode=TwoWay}" Width="130" Margin="0,0,12,0"/>
+            <antd:DatePicker AllowClear="False" Value="{Binding StartDate, Mode=TwoWay}" Width="130" Margin="0,0,12,0"/>
 
             <TextBlock Text="结束" VerticalAlignment="Center" Margin="0,0,6,0"/>
-            <DatePicker SelectedDate="{Binding EndDate, Mode=TwoWay}" Width="130" Margin="0,0,12,0"/>
+            <antd:DatePicker AllowClear="False" Value="{Binding EndDate, Mode=TwoWay}" Width="130" Margin="0,0,12,0"/>
 
             <TextBlock Text="模块" VerticalAlignment="Center" Margin="0,0,6,0"/>
             <antd:Input Size="Small" AllowClear="True" Text="{Binding ModuleFilter, UpdateSourceTrigger=PropertyChanged}" Width="130" Margin="0,0,12,0"/>
