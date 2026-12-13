@@ -1,9 +1,10 @@
-name: Antd device module migration
+name: Antd business module migration
 on:
   pull_request:
     branches: [main]
     paths:
       - 'prismModules/Vk.Dbp.DeviceModule/**'
+      - 'prismModules/Vk.Dbp.AccountModule/**'
       - 'src/Vk.Dbp.WpfWindow/Themes/**'
       - 'scripts/build-antd-device-preview.ps1'
       - 'scripts/verify-antd-view-contracts.ps1'

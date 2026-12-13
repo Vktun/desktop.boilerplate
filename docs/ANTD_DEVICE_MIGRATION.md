@@ -33,3 +33,14 @@ CI verifies command/data binding strings and builds both the default host and th
 2. Validate migrated read-only monitoring and report views, including alarm contrast and actual export.
 3. Migrate edit dialogs only after validation and safe write paths are tested.
 4. Migrate shell and global themes last; retire HandyControl only after all remaining dependencies are audited.
+
+## Phase 3 — AccountModule
+
+The same `UseAntdPreview=true` switch selects three AccountModule alternate views. Native production XAML, navigation registrations, services, session checks, authorization, audit and password handling are unchanged.
+
+- UserManagementView: ProTable, Input, Table, Antd action buttons; original server-side previous/next commands and page display retained because setting PageIndex alone does not load data. User edit popup and enable switch remain unchanged. ProTable's built-in pagination is disabled.
+- RoleManagementView: Table, Antd buttons/Space; original role edit and permission assignment dialogs/commands remain unchanged.
+- OrganizationManagementView: Antd Tree with explicit Children hierarchy and inherited node template; retains SelectedItemChanged and IsExpanded/IsSelected bindings. Two member tables and inputs use Antd. Add/remove member buttons use existing command CanExecute rather than the previous mismatched BooleanToVisibilityConverter for IsEnabled.
+- AccountModule owns a scoped theme bridge with the same host marker, not a global resource override.
+
+Authorization tree / permission assignment, authentication, password changes, and edit dialogs are explicitly not migrated yet. Source contract verification is not a runtime authorization test. Validate user page queries, permission denial, organization member movement, and visual behavior in a non-production environment before enabling by default.
