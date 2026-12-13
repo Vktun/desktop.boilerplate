@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Vktun.Antd.Wpf" Version="[2.0.0-preview.1]" />
+    <PackageReference Include="Prism.Core" Version="9.0.537" />
+    <Compile Include="../../src/Vk.Dbp.AdminWindow/Models/AdminMenuItem.cs" Link="Existing/AdminMenuItem.cs" />
+    <Compile Include="../../src/Vk.Dbp.AdminWindow/ViewModels/AdminShellViewModel.cs" Link="Existing/AdminShellViewModel.cs" />
+  </ItemGroup>
+</Project>

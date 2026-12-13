@@ -1,0 +1,39 @@
+name: Antd preview pilot
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/AntdPreview/**'
+      - '.github/workflows/antd-preview-pilot.yml'
+      - 'src/Vk.Dbp.AdminWindow/Models/**'
+      - 'src/Vk.Dbp.AdminWindow/ViewModels/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout pinned Antd integration source
+        uses: actions/checkout@v4
+        with:
+          repository: Vktun/vktun.antd
+          ref: 94a79c4574b98d854980c4dbe11c387ac57ff384
+          path: .antd-upstream
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Create local preview feed
+        shell: pwsh
+        run: |
+          $feed = Join-Path $env:RUNNER_TEMP 'antd-pilot-feed'
+          New-Item -ItemType Directory -Force -Path $feed | Out-Null
+          dotnet pack .antd-upstream/src/Vktun.Antd.Core/Vktun.Antd.Core.csproj -c Release -o $feed
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet pack .antd-upstream/src/Vktun.Antd.Wpf/Vktun.Antd.Wpf.csproj -c Release -o $feed
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Restore and build pilot against actual packages
+        shell: pwsh
+        run: ./experiments/AntdPreview/build-preview.ps1 -PackageDirectory (Join-Path $env:RUNNER_TEMP 'antd-pilot-feed')
