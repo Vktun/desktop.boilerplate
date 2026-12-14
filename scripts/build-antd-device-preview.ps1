@@ -102,6 +102,9 @@ try {
             !(Select-String -Path $smokeLog -Pattern '^PASS: Runtime security floor;' -Quiet))) {
             throw 'Preview smoke did not verify the loaded cryptography assembly.'
         }
+        if (!(Test-Path $smokeLog) -or !(Select-String -Path $smokeLog -Pattern '^PASS: 4 monitor event-to-chart cases;' -Quiet)) {
+            throw 'Preview smoke did not verify the real monitor event-to-chart binding.'
+        }
         if (!(Test-Path $smokeLog) -or !(Select-String -Path $smokeLog -Pattern '^PASS: 4 history query-to-chart cases;' -Quiet)) {
             throw 'Preview smoke did not verify the real history query-to-chart binding.'
         }
