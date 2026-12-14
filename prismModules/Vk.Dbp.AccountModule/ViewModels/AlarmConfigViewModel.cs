@@ -5,6 +5,9 @@ using Dabp.Infrastructure.Entities;
 using Dabp.Utils.Exceptions;
 using Prism.Commands;
 using Prism.Mvvm;
+using Prism.Navigation.Regions;
+using Vk.Dbp.Contracts.Constants;
+using Vk.Dbp.Contracts.Services;
 using Vk.Dbp.Services.Alarm;
 using Vk.Dbp.Services.Session;
 
@@ -13,10 +16,11 @@ namespace Vk.Dbp.AccountModule.ViewModels
     /// <summary>
     /// 告警配置管理ViewModel
     /// </summary>
-    public class AlarmConfigViewModel : BindableBase
+    public class AlarmConfigViewModel : BindableBase, IConfirmNavigationRequest
     {
         private readonly IAlarmConfigService _alarmConfigService;
         private readonly IUserSession _userSession;
+        private readonly IUiFeedbackService _feedback;
 
         #region Properties
 
@@ -107,10 +111,11 @@ namespace Vk.Dbp.AccountModule.ViewModels
 
         public AlarmConfigViewModel(
             IAlarmConfigService alarmConfigService,
-            IUserSession userSession)
+            IUserSession userSession, IUiFeedbackService? feedback = null)
         {
             _alarmConfigService = alarmConfigService ?? throw new ArgumentNullException(nameof(alarmConfigService));
             _userSession = userSession ?? throw new ArgumentNullException(nameof(userSession));
+            _feedback = feedback ?? LegacyUiFeedbackService.Instance;
 
             AlarmConfigs = new ObservableCollection<AlarmConfig>();
 
@@ -125,6 +130,31 @@ namespace Vk.Dbp.AccountModule.ViewModels
             // Initial load
             LoadCommand.Execute();
         }
+
+        public void ConfirmNavigationRequest(NavigationContext navigationContext, Action<bool> continuationCallback)
+        {
+            // A logged-out session must be able to reach login even when a draft
+            // exists. Do not attempt to cancel an already-started persistence call.
+            if (_userSession is { IsLoggedIn: false } &&
+                navigationContext.Uri.OriginalString.TrimStart('/') == ViewNames.LoginView)
+            {
+                if (!IsLoading) CancelEdit();
+                continuationCallback(true);
+                return;
+            }
+
+            if (IsLoading || IsEditing)
+            {
+                _feedback.Show(IsLoading ? "操作进行中，请等待完成后再切换页面。" : "请先保存或取消当前编辑，再切换页面。", UiFeedbackKind.Warning);
+                continuationCallback(false);
+                return;
+            }
+            continuationCallback(true);
+        }
+
+        public bool IsNavigationTarget(NavigationContext navigationContext) => true;
+        public void OnNavigatedTo(NavigationContext navigationContext) { }
+        public void OnNavigatedFrom(NavigationContext navigationContext) { }
 
         #region Data Loading
 

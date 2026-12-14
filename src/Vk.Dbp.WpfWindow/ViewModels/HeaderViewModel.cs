@@ -1,11 +1,14 @@
-﻿using HandyControl.Controls;
+﻿#if !ANTD_PREVIEW
+using HandyControl.Controls;
 using HandyControl.Data;
+#endif
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using Vk.Dbp.WpfWindow.Views;
 using Vk.Dbp.Contracts.Constants;
+using Vk.Dbp.Contracts.Navigation;
 using Dabp.WpfWindow.Services;
 using Dabp.Utils.Exceptions;
 using Vk.Dbp.Services.Session;
@@ -36,6 +39,9 @@ namespace Vk.Dbp.WpfWindow.ViewModels
         private IAlarmService? _alarmService;
         private readonly IEventAggregator _eventAggregator;
         private bool _isDisposed = false;
+#if ANTD_PREVIEW
+        private readonly Dabp.WpfWindow.Preview.PreviewCenterPresenter _centers = new();
+#endif
 
         private IAlarmService AlarmService => _alarmService ??= _container.Resolve<IAlarmService>();
 
@@ -67,12 +73,79 @@ namespace Vk.Dbp.WpfWindow.ViewModels
             set { SetProperty(ref _isAccountPopupOpen, value); }
         }
 
+        private string? _activeRoute;
+        public string? ActiveRoute
+        {
+            get => _activeRoute;
+            private set
+            {
+                if (SetProperty(ref _activeRoute, value)) RefreshNavigationGroups();
+            }
+        }
+
+        private IReadOnlyList<ShellNavigationGroup> _navigationGroups = Array.Empty<ShellNavigationGroup>();
+        public IReadOnlyList<ShellNavigationGroup> NavigationGroups
+        {
+            get => _navigationGroups;
+            private set => SetProperty(ref _navigationGroups, value);
+        }
+
+        private string _navigationSearch = string.Empty;
+        public string NavigationSearch
+        {
+            get => _navigationSearch;
+            set
+            {
+                if (SetProperty(ref _navigationSearch, value ?? string.Empty))
+                    RefreshNavigationGroups();
+            }
+        }
+
+        public bool HasNavigationResults => NavigationGroups.Count > 0;
+        public DelegateCommand OpenFirstResultCommand { get; }
+
+        private void RefreshNavigationGroups()
+        {
+            NavigationGroups = ShellNavigationCatalog.Build(_menuPermissionFilter.IsMenuVisible, NavigationSearch, ActiveRoute);
+            RaisePropertyChanged(nameof(HasNavigationResults));
+            OpenFirstResultCommand?.RaiseCanExecuteChanged();
+        }
+
         private string _currentTheme = "Light";
         public string CurrentTheme
         {
             get { return _currentTheme; }
             set { SetProperty(ref _currentTheme, value); }
         }
+
+#if ANTD_PREVIEW
+        private ThemeService? AppearanceService => _themeService as ThemeService;
+        public string AppearanceProfile => AppearanceService?.Appearance.Profile ?? "Enterprise";
+        public string AppearanceDensity => AppearanceService?.Appearance.Density ?? "Profile";
+        public string AppearanceSummary => AppearanceProfile switch
+        {
+            "IndustrialDark" => "工业暗色",
+            "ModernFluent" => "现代 Fluent",
+            "Minimal" => "极简",
+            _ => "企业亮色"
+        } + " · " + (AppearanceDensity switch
+        {
+            "Comfortable" => "舒适",
+            "Compact" => "紧凑",
+            "Touch" => "触控",
+            _ => "默认密度"
+        });
+        public DelegateCommand<string> SetAppearanceProfileCommand { get; }
+        public DelegateCommand<string> SetAppearanceDensityCommand { get; }
+
+        private void OnAppearanceChanged(object? sender, EventArgs e)
+        {
+            if (_isDisposed) return;
+            RaisePropertyChanged(nameof(AppearanceProfile));
+            RaisePropertyChanged(nameof(AppearanceDensity));
+            RaisePropertyChanged(nameof(AppearanceSummary));
+        }
+#endif
 
         private int _notificationBadgeCount;
         public int NotificationBadgeCount
@@ -201,7 +274,12 @@ namespace Vk.Dbp.WpfWindow.ViewModels
             _container = container ?? throw new ArgumentNullException(nameof(container));
             _eventAggregator = eventAggregator ?? throw new ArgumentNullException(nameof(eventAggregator));
 
-            NavigateCommand = new DelegateCommand<string>(navigate);
+            NavigateCommand = new DelegateCommand<string>(navigate, CanNavigate);
+            OpenFirstResultCommand = new DelegateCommand(() =>
+            {
+                var first = NavigationGroups.SelectMany(group => group.Items).FirstOrDefault();
+                if (first is not null) navigate(first.Route);
+            }, () => !_userSession.IsLocked && HasNavigationResults);
             NotificationCommand = new DelegateCommand(appNotification);
             AlarmCommand = new DelegateCommand(showAlarm);
             AccountCommand = new DelegateCommand<string>(handleAccountAction);
@@ -210,8 +288,17 @@ namespace Vk.Dbp.WpfWindow.ViewModels
             LockCommand = new DelegateCommand(handleLock, canLock);
 
             CurrentTheme = _themeService.CurrentTheme;
+#if ANTD_PREVIEW
+            SetAppearanceProfileCommand = new DelegateCommand<string>(profile =>
+                AppearanceService?.SetAppearance(profile, AppearanceDensity));
+            SetAppearanceDensityCommand = new DelegateCommand<string>(density =>
+                AppearanceService?.SetAppearance(AppearanceProfile, density));
+            if (AppearanceService is { } appearanceService)
+                appearanceService.AppearanceChanged += OnAppearanceChanged;
+#endif
 
             _themeService.ThemeChanged += OnThemeChanged;
+            _navigationService.NavigationCompleted += OnNavigationCompleted;
 
             if (_userSession is INotifyPropertyChanged notifyPropertyChanged)
             {
@@ -227,6 +314,24 @@ namespace Vk.Dbp.WpfWindow.ViewModels
             UpdateMenuVisibility();
         }
 
+        private void OnNavigationCompleted(object? sender, NavigationEventArgs e)
+        {
+            if (_isDisposed || !e.Success) return;
+
+            void Update()
+            {
+                if (_isDisposed) return;
+                // Non-menu routes (login/password change) must not leave a stale selection.
+                ActiveRoute = _menuPermissionFilter.IsMenuVisible(e.ViewName) ? e.ViewName : null;
+            }
+
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher is not null && !dispatcher.CheckAccess())
+                dispatcher.BeginInvoke(new Action(Update));
+            else
+                Update();
+        }
+
         private void OnThemeChanged(object? sender, ThemeChangedEventArgs e)
         {
             if (_isDisposed) return;
@@ -240,6 +345,10 @@ namespace Vk.Dbp.WpfWindow.ViewModels
                 e.PropertyName == nameof(IUserSession.Permissions) ||
                 e.PropertyName == nameof(IUserSession.IsLocked))
             {
+#if ANTD_PREVIEW
+                if (!_userSession.IsLoggedIn || _userSession.IsLocked)
+                    _centers.CloseAll();
+#endif
                 UpdateUserInfo();
                 UpdateMenuVisibility();
                 LockCommand.RaiseCanExecuteChanged();
@@ -305,6 +414,12 @@ namespace Vk.Dbp.WpfWindow.ViewModels
             if (_isDisposed) return;
 
             _themeService.ThemeChanged -= OnThemeChanged;
+            _navigationService.NavigationCompleted -= OnNavigationCompleted;
+#if ANTD_PREVIEW
+            if (AppearanceService is { } appearanceService)
+                appearanceService.AppearanceChanged -= OnAppearanceChanged;
+            _centers.CloseAll();
+#endif
             if (_userSessionNotifier != null)
             {
                 _userSessionNotifier.PropertyChanged -= OnUserSessionPropertyChanged;
@@ -331,6 +446,11 @@ namespace Vk.Dbp.WpfWindow.ViewModels
             IsAlarmRecordVisible = _menuPermissionFilter.IsMenuVisible(ViewNames.AlarmRecord);
             IsAuditRecordVisible = _menuPermissionFilter.IsMenuVisible(ViewNames.AuditRecord);
             IsAdminSettingVisible = _menuPermissionFilter.IsMenuVisible(ViewNames.AdminSettingView);
+            if (ActiveRoute is not null && !_menuPermissionFilter.IsMenuVisible(ActiveRoute))
+                ActiveRoute = null;
+            if (!_userSession.IsLoggedIn) NavigationSearch = string.Empty;
+            RefreshNavigationGroups();
+            NavigateCommand.RaiseCanExecuteChanged();
         }
 
         private void UpdateUserInfo()
@@ -372,22 +492,34 @@ namespace Vk.Dbp.WpfWindow.ViewModels
             return string.IsNullOrWhiteSpace(displayName) || displayName.Trim().All(c => c == '?');
         }
 
+        private bool CanNavigate(string? route) => !_isDisposed && !_userSession.IsLocked &&
+            !string.IsNullOrWhiteSpace(route) && _menuPermissionFilter.IsMenuVisible(route);
+
         private void navigate(string navigatePath)
         {
-            if (!string.IsNullOrWhiteSpace(navigatePath))
-            {
-                _navigationService.NavigateTo(navigatePath);
-            }
+            _menuPermissionFilter.RefreshPermissions();
+            if (!CanNavigate(navigatePath)) { RefreshNavigationGroups(); return; }
+            _navigationService.NavigateTo(navigatePath);
         }
 
         private void appNotification()
         {
+#if ANTD_PREVIEW
+            if (!_userSession.IsLoggedIn || _userSession.IsLocked) return;
+            _centers.ShowNotifications();
+#else
             HandyControl.Controls.Notification.Show(new AppNotificationView(), ShowAnimation.Fade, true);
+#endif
         }
 
         private void showAlarm()
         {
+#if ANTD_PREVIEW
+            if (!_userSession.IsLoggedIn || _userSession.IsLocked) return;
+            _centers.ShowAlarms();
+#else
             HandyControl.Controls.Notification.Show(new AppAlarmView(), ShowAnimation.Fade, true);
+#endif
         }
 
         private void handleAccountAction(string action)

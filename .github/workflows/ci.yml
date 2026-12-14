@@ -24,10 +24,17 @@ jobs:
     - name: Build
       run: dotnet build --no-restore --configuration Release
     
-    - name: Run tests with coverage gate
-      run: dotnet test --no-build --configuration Release --verbosity normal
+    # Keep the existing unit coverage gate, but isolate its instrumented test run
+    # from the integration test host. Intermittent zero-coverage modules otherwise
+    # obscure the real regression signal.
+    - name: Run unit tests with coverage gate
+      run: dotnet test test/Vk.Dbp.Tests.Unit/Vk.Dbp.Tests.Unit.csproj --no-build --configuration Release --verbosity normal
+    - name: Run integration tests
+      if: ${{ !cancelled() }}
+      run: dotnet test test/Vk.Dbp.Tests.Integration/Vk.Dbp.Tests.Integration.csproj --no-build --configuration Release --verbosity normal
     
     - name: Upload coverage to Codecov
+      if: ${{ !cancelled() }}
       uses: codecov/codecov-action@v3
       with:
         file: ./test/**/coverage.cobertura.xml

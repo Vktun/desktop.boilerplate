@@ -132,6 +132,8 @@ namespace Vk.Dbp.WpfWindow.ViewModels
                     null,
                     null);
 
+                if (!_userSession.IsLoggedIn || _userSession.UserId != userId) return;
+
                 // Filter to show only active and acknowledged
                 var filteredAlarms = alarms
                     .Where(a => a.AlarmStatus != AlarmStatus.Resolved)
@@ -275,8 +277,9 @@ namespace Vk.Dbp.WpfWindow.ViewModels
 
         private void CloseAlarmPopup()
         {
-            // Close the notification popup - HandyControl will handle this
-            // when the user interacts with the notification area
+#if ANTD_PREVIEW
+            Dabp.WpfWindow.Preview.PreviewCenterPresenter.CloseAlarmWindow();
+#endif
         }
 
         #endregion

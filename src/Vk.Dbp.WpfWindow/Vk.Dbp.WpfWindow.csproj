@@ -3,6 +3,9 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- Pkcs is supplied by the Desktop shared framework after NuGet pruning.
+         Require a servicing-patched runtime for framework-dependent deployment. -->
+    <RuntimeFrameworkVersion>10.0.13</RuntimeFrameworkVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
@@ -23,7 +26,7 @@
   </ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="HandyControl" Version="3.5.1" />
+		<PackageReference Include="HandyControl" Version="3.5.1" Condition="'$(UseAntdPreview)' != 'true'" />
 		<PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.8" />
 		<PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.8" />
 		<PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.8" />
@@ -73,4 +76,16 @@
 	  </PackageReference>
 	</ItemGroup>
 
+  <PropertyGroup Condition="'$(UseAntdPreview)' == 'true'">
+    <DefineConstants>$(DefineConstants);ANTD_PREVIEW</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseAntdPreview)' == 'true'">
+    <PackageReference Include="Vktun.Antd.Wpf" Version="[2.0.0-preview.1]" />
+        <Compile Include="../../prismModules/Shared/AppearanceTokens.cs" Link="Preview/AppearanceTokens.cs" />
+    <Page Remove="MainWindow.xaml;Layout/HeaderView.xaml;Layout/DefaultContentView.xaml;Views/AppAlarmView.xaml;Views/AppNotificationView.xaml;Views/LockScreenWindow.xaml" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseAntdPreview)' != 'true'">
+    <Page Remove="MainWindow.Antd.xaml;Layout/HeaderView.Antd.xaml;Layout/DefaultContentView.Antd.xaml;Views/AppAlarmView.Antd.xaml;Views/AppNotificationView.Antd.xaml;Views/LockScreenWindow.Antd.xaml" />
+    <Compile Remove="Preview/AntdPreviewScope.cs" />
+  </ItemGroup>
 </Project>

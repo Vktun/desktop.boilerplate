@@ -8,12 +8,34 @@ namespace Dabp.WpfWindow
     {
         protected override void OnStartup(StartupEventArgs e)
         {
+#if ANTD_PREVIEW
+            // Explicit diagnostic mode, before configuration, database, session or device services.
+            if (e.Args.Length == 2 && e.Args[0] == "--antd-preview-smoke")
+            {
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                var exitCode = Preview.PreviewSmokeRunner.Run(e.Args[1]);
+                Shutdown(exitCode);
+                return;
+            }
+#endif
             // 全局兜底：未处理的 UI 线程异常至少留下日志与提示，避免无痕闪退。
             // 不设置 e.Handled —— 记录后仍按默认策略终止，避免带病运行。
             DispatcherUnhandledException += OnDispatcherUnhandledException;
 
             try
             {
+#if !ANTD_PREVIEW
+                // Keep the old skin precedence for legacy builds, without embedding
+                // HandyControl resource URIs in the preview ApplicationDefinition.
+                Resources.MergedDictionaries.Insert(0, new ResourceDictionary
+                {
+                    Source = new Uri("pack://application:,,,/HandyControl;component/Themes/SkinDefault.xaml", UriKind.Absolute)
+                });
+                Resources.MergedDictionaries.Insert(1, new ResourceDictionary
+                {
+                    Source = new Uri("pack://application:,,,/HandyControl;component/Themes/Theme.xaml", UriKind.Absolute)
+                });
+#endif
                 base.OnStartup(e);
 
                 var bootstrapper = new Bootstrapper();

@@ -3,6 +3,7 @@ using Moq;
 using SqlSugar;
 using Vk.Dbp.AccountModule.Models;
 using Vk.Dbp.AccountModule.Services;
+using Vk.Dbp.Contracts.Services;
 using Vk.Dbp.Services.Audit;
 using Vk.Dbp.Services.Session;
 using Vk.Dbp.Tests.Common;
@@ -17,6 +18,7 @@ public sealed class OrganizationServiceTests : IClassFixture<TestDatabaseFixture
 {
     private readonly ISqlSugarClient _db;
     private readonly OrganizationService _organizationService;
+    private readonly Mock<IUiFeedbackService> _feedback = new();
 
     public OrganizationServiceTests(TestDatabaseFixture fixture)
     {
@@ -31,7 +33,7 @@ public sealed class OrganizationServiceTests : IClassFixture<TestDatabaseFixture
         userSession.SetupGet(x => x.Username).Returns("tester");
         SetupAuditLogService(auditLogService);
 
-        _organizationService = new OrganizationService(_db, auditLogService.Object, userSession.Object);
+        _organizationService = new OrganizationService(_db, auditLogService.Object, userSession.Object, _feedback.Object);
     }
 
     [Fact]
@@ -178,6 +180,21 @@ public sealed class OrganizationServiceTests : IClassFixture<TestDatabaseFixture
         bool linkExists = await _db.Queryable<UserOrganizationUnitEntity>().AnyAsync(x => x.OrganizationUnitId == 1);
         organizationExists.Should().BeFalse();
         linkExists.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task DeleteOrganizationUnitAsync_WithChildren_RejectsDeleteAndReportsWarning()
+    {
+        SeedOrganization(id: 1, displayName: "Parent", code: "P", parentId: 0);
+        SeedOrganization(id: 2, displayName: "Child", code: "C", parentId: 1);
+        SeedUserOrganization(userId: 10, organizationUnitId: 1);
+
+        (await _organizationService.DeleteOrganizationUnitAsync(1)).Should().BeFalse();
+
+        (await _db.Queryable<OrganizationUnitEntity>().AnyAsync(x => x.Id == 1)).Should().BeTrue();
+        (await _db.Queryable<OrganizationUnitEntity>().AnyAsync(x => x.Id == 2)).Should().BeTrue();
+        (await _db.Queryable<UserOrganizationUnitEntity>().AnyAsync(x => x.OrganizationUnitId == 1)).Should().BeTrue();
+        _feedback.Verify(f => f.Show("该组织下存在子组织，无法删除！", UiFeedbackKind.Warning), Times.Once);
     }
 
     private static void SetupAuditLogService(Mock<IAuditLogService> auditLogService)

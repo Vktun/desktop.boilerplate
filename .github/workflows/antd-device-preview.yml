@@ -1,0 +1,66 @@
+name: Antd business module migration
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'prismModules/Vk.Dbp.DeviceModule/**'
+      - 'prismModules/Vk.Dbp.AccountModule/**'
+      - 'prismModules/Vk.Dbp.WorkshopModule/**'
+      - 'prismModules/Shared/**'
+      - 'src/Vk.Dbp.WpfWindow/**'
+      - 'src/Vk.Dbp.Infrastructure/**'
+      - 'Directory.Build.props'
+      - 'scripts/verify-pilot-dependency-security.ps1'
+      - 'scripts/build-antd-device-preview.ps1'
+      - 'scripts/verify-antd-view-contracts.ps1'
+      - '.github/workflows/antd-device-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  opt-in-device-host:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Checkout pinned Antd integration source
+        uses: actions/checkout@v5
+        with:
+          repository: Vktun/vktun.antd
+          ref: a6184a3280d25b6c30c897479c9cddc153cccccc
+          path: .antd-upstream
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify unchanged view binding contracts
+        shell: pwsh
+        run: ./scripts/verify-antd-view-contracts.ps1
+      - name: Build default host
+        shell: pwsh
+        run: |
+          dotnet restore src/Vk.Dbp.WpfWindow/Vk.Dbp.WpfWindow.csproj -p:DbpStrictDependencyAudit=true
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/verify-pilot-dependency-security.ps1 -Manifest src/Vk.Dbp.WpfWindow/obj/project.assets.json
+          dotnet build src/Vk.Dbp.WpfWindow/Vk.Dbp.WpfWindow.csproj -c Release --no-restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/verify-pilot-dependency-security.ps1 -Manifest src/Vk.Dbp.WpfWindow/bin/Release/net10.0-windows/Vk.Dbp.WpfWindow.deps.json
+      - name: Create local preview feed
+        shell: pwsh
+        run: |
+          $feed = Join-Path $env:RUNNER_TEMP 'antd-device-feed'
+          New-Item -ItemType Directory -Force -Path $feed | Out-Null
+          dotnet pack .antd-upstream/src/Vktun.Antd.Core/Vktun.Antd.Core.csproj -c Release -o $feed
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet pack .antd-upstream/src/Vktun.Antd.Wpf/Vktun.Antd.Wpf.csproj -c Release -o $feed
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build actual host with migrated views
+        shell: pwsh
+        run: ./scripts/build-antd-device-preview.ps1 -PackageDirectory (Join-Path $env:RUNNER_TEMP 'antd-device-feed') -RequireNoHandyControl -RequirePatchedDependencies -EvidenceDirectory (Join-Path $env:RUNNER_TEMP 'dbp-preview-evidence')
+      - name: Upload offline chart and smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: dbp-preview-chart-evidence
+          path: ${{ runner.temp }}/dbp-preview-evidence/
+          if-no-files-found: warn
+          retention-days: 14

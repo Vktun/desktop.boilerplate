@@ -154,17 +154,24 @@ public sealed class ReportCenterViewModelTests : IDisposable
     {
         var exportPath = Path.Combine(Path.GetTempPath(), $"dbp-report-{Guid.NewGuid():N}.xlsx");
         _exportService.Setup(service => service.ShowSaveFileDialog(It.IsAny<string>(), It.IsAny<string>())).Returns(exportPath);
+        var opened = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _exportService.Setup(service => service.OpenExportedFileAsync(exportPath))
+            .Callback<string>(path => opened.TrySetResult(path))
+            .ReturnsAsync(true);
         var viewModel = CreateAlarmReport();
         viewModel.SelectedDate = DateTime.Today;
         viewModel.QueryCommand.Execute();
-        await Vk.Dbp.Tests.Unit.Services.TimingTestHelper.WaitUntilAsync(() => viewModel.HasResult, diagnostics: "等待预览结果");
+        await Vk.Dbp.Tests.Unit.Services.TimingTestHelper.WaitUntilAsync(() => viewModel.HasResult && !viewModel.IsBusy,
+            timeout: TimeSpan.FromSeconds(30), diagnostics: "等待预览结果及查询完成");
 
         try
         {
             viewModel.ExportExcelCommand.Execute();
-            await Vk.Dbp.Tests.Unit.Services.TimingTestHelper.WaitUntilAsync(
-                () => File.Exists(exportPath),
-                diagnostics: "导出应写出文件");
+            // The file can exist before WriteAllBytesAsync and the subsequent open call finish.
+            var openedPath = await opened.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            openedPath.Should().Be(exportPath);
+            await Vk.Dbp.Tests.Unit.Services.TimingTestHelper.WaitUntilAsync(() => !viewModel.IsBusy,
+                timeout: TimeSpan.FromSeconds(30), diagnostics: "等待导出命令完整结束");
 
             using var stream = File.OpenRead(exportPath);
             stream.ReadByte().Should().Be('P', "xlsx 产物应为 ZIP 包（PK 头首字节）");

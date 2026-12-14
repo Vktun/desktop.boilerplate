@@ -2,7 +2,6 @@ using System;
 using System.Threading.Tasks;
 using System.Windows.Media;
 using Dabp.Utils.Exceptions;
-using HandyControl.Controls;
 using Prism.Commands;
 using Prism.Mvvm;
 using Prism.Navigation.Regions;
@@ -15,6 +14,7 @@ namespace Vk.Dbp.AccountModule.ViewModels
 {
     public class SystemSettingsViewModel : BindableBase, INavigationAware
     {
+        private readonly IUiFeedbackService _feedback;
         private readonly ISystemConfigService _configService;
         private readonly ISessionTimeoutService _timeoutService;
         private readonly IUserSession _userSession;
@@ -89,8 +89,9 @@ namespace Vk.Dbp.AccountModule.ViewModels
             ISystemConfigService configService,
             ISessionTimeoutService timeoutService,
             IUserSession userSession,
-            IAuditLogService auditLogService)
+            IAuditLogService auditLogService, IUiFeedbackService? feedback = null)
         {
+            _feedback = feedback ?? LegacyUiFeedbackService.Instance;
             _configService = configService ?? throw new ArgumentNullException(nameof(configService));
             _timeoutService = timeoutService ?? throw new ArgumentNullException(nameof(timeoutService));
             _userSession = userSession ?? throw new ArgumentNullException(nameof(userSession));
@@ -127,7 +128,7 @@ namespace Vk.Dbp.AccountModule.ViewModels
             }
             catch (Exception ex) when (ExpectedOperationExceptionFilter.IsExpectedDataOperationException(ex))
             {
-                Growl.Error($"加载设置失败: {ex.Message}");
+                _feedback.Show($"加载设置失败: {ex.Message}", UiFeedbackKind.Error);
             }
         }
 
@@ -149,7 +150,7 @@ namespace Vk.Dbp.AccountModule.ViewModels
                         "保存系统设置失败",
                         "Permission denied",
                         "SystemConfig");
-                    Growl.Warning("您没有权限修改系统设置");
+                    _feedback.Show("您没有权限修改系统设置", UiFeedbackKind.Warning);
                     return;
                 }
 
@@ -177,13 +178,13 @@ namespace Vk.Dbp.AccountModule.ViewModels
 
                 StatusColor = Colors.Green;
                 StatusMessage = "设置已保存并生效";
-                Growl.Success("系统设置已保存");
+                _feedback.Show("系统设置已保存", UiFeedbackKind.Success);
             }
             catch (Exception ex) when (ExpectedOperationExceptionFilter.IsExpectedDataOperationException(ex))
             {
                 StatusColor = Colors.Red;
                 StatusMessage = $"保存失败: {ex.Message}";
-                Growl.Error($"保存设置失败: {ex.Message}");
+                _feedback.Show($"保存设置失败: {ex.Message}", UiFeedbackKind.Error);
             }
         }
 
@@ -193,7 +194,7 @@ namespace Vk.Dbp.AccountModule.ViewModels
         private async Task ExecuteResetAsync()
         {
             await LoadSettingsAsync();
-            Growl.Info("设置已重置");
+            _feedback.Show("设置已重置", UiFeedbackKind.Info);
         }
     }
 }

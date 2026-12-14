@@ -1,0 +1,188 @@
+﻿<UserControl x:Class="Vk.Dbp.WorkshopModule.Views.AlarmRecord"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:antd="clr-namespace:Vktun.Antd.Wpf;assembly=Vktun.Antd.Wpf"
+             xmlns:core="clr-namespace:Vktun.Antd;assembly=Vktun.Antd.Core"
+             xmlns:preview="clr-namespace:Vk.Dbp.WorkshopModule.Preview"
+             preview:AntdPreviewScope.Enabled="True"
+             preview:AntdPreviewScope.Mode="{DynamicResource Dbp.AntdPreview.ThemeMode}"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:Vk.Dbp.WorkshopModule.Views"
+             xmlns:hc="https://handyorg.github.io/handycontrol"
+             xmlns:prism="http://prismlibrary.com/"
+             prism:ViewModelLocator.AutoWireViewModel="True"
+             mc:Ignorable="d"
+             d:DesignHeight="600" d:DesignWidth="900">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries><antd:AntdThemeResources /></ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgLayout}}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="10,10,10,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <antd:Card Margin="0,0,8,0">
+                <antd:Statistic Title="活跃告警" Value="{Binding ActiveCount}"
+                                Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushError}}"/>
+            </antd:Card>
+            <antd:Card Grid.Column="1" Margin="0,0,8,0">
+                <antd:Statistic Title="严重告警" Value="{Binding CriticalCount}"
+                                Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushError}}"/>
+            </antd:Card>
+            <antd:Card Grid.Column="2">
+                <antd:Statistic Title="今日告警" Value="{Binding TodayCount}"/>
+            </antd:Card>
+        </Grid>
+
+        <!-- 筛选面板 -->
+        <Border Grid.Row="1" Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgContainer}}" Padding="10" Margin="0,0,0,5">
+            <WrapPanel Orientation="Horizontal">
+                <StackPanel Orientation="Horizontal" Margin="0,0,15,0">
+                    <TextBlock Text="告警等级:" VerticalAlignment="Center" Margin="0,0,5,0"
+                               Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
+                    <antd:Select AllowClear="True" ShowSearch="False" Width="120" SelectedItem="{Binding SelectedLevelFilter}"
+                              ItemsSource="{Binding AlarmLevels}"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,15,0">
+                    <TextBlock Text="告警状态:" VerticalAlignment="Center" Margin="0,0,5,0"
+                               Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
+                    <antd:Select AllowClear="True" ShowSearch="False" Width="120" SelectedItem="{Binding SelectedStatusFilter}"
+                              ItemsSource="{Binding AlarmStatuses}"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,15,0">
+                    <TextBlock Text="开始时间:" VerticalAlignment="Center" Margin="0,0,5,0"
+                               Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
+                    <antd:DatePicker AllowClear="True" Width="130" Value="{Binding StartTimeFilter}"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,15,0">
+                    <TextBlock Text="结束时间:" VerticalAlignment="Center" Margin="0,0,5,0"
+                               Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
+                    <antd:DatePicker AllowClear="True" Width="130" Value="{Binding EndTimeFilter}"/>
+                </StackPanel>
+
+                <antd:Button Size="Small" Type="Primary" Content="查询" Command="{Binding LoadCommand}" Margin="0,0,10,0"/>
+                <antd:Button Size="Small" Type="Default" Content="重置" Command="{Binding ClearFilterCommand}" Margin="0,0,10,0"/>
+                <antd:Button Size="Small" Type="Default" Content="刷新" Command="{Binding RefreshCommand}"/>
+            </WrapPanel>
+        </Border>
+
+        <!-- 告警列表 -->
+        <antd:Table Grid.Row="2" ItemsSource="{Binding AlarmRecords}"
+                  SelectedItem="{Binding SelectedAlarm}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  CanUserAddRows="False"
+                  CanUserDeleteRows="False" Bordered="True" TableSize="Middle" Loading="{Binding IsLoading}" EmptyText="暂无告警记录">
+
+            <antd:Table.Columns>
+                <!-- 告警等级 -->
+                <DataGridTemplateColumn Header="等级" Width="80">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Border Background="{Binding AlarmLevel, Converter={StaticResource AlarmLevelToColorConverter}}"
+                                    CornerRadius="3" Padding="8,2">
+                                <TextBlock Text="{Binding AlarmLevel}" Foreground="White"
+                                           HorizontalAlignment="Center" FontWeight="Bold"/>
+                            </Border>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+                <!-- 告警标题 -->
+                <DataGridTextColumn Header="告警标题" Binding="{Binding AlarmTitle}" Width="200"/>
+
+                <!-- 告警来源 -->
+                <DataGridTextColumn Header="来源" Binding="{Binding AlarmSource}" Width="100"/>
+
+                <!-- 触发时间 -->
+                <DataGridTemplateColumn Header="触发时间" Width="150">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding TriggeredTime, StringFormat='{}{0:MM-dd HH:mm:ss}'}"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+                <!-- 实际值/阈值 -->
+                <DataGridTemplateColumn Header="数值" Width="120">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding ActualValue}"/>
+                                <TextBlock Text="{Binding Unit}" Margin="2,0,0,0"/>
+                                <TextBlock Text=" / " Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
+                                <TextBlock Text="{Binding ThresholdValue}" Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+                <!-- 告警状态 -->
+                <DataGridTemplateColumn Header="状态" Width="80">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Border Background="{Binding AlarmStatus, Converter={StaticResource AlarmStatusToColorConverter}}"
+                                    CornerRadius="3" Padding="8,2">
+                                <TextBlock Text="{Binding AlarmStatus}" Foreground="White"
+                                           HorizontalAlignment="Center" FontSize="11"/>
+                            </Border>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+                <!-- 操作按钮 -->
+                <DataGridTemplateColumn Header="操作" Width="220">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <antd:Button Size="Small" Type="Default" Status="Warning" Content="确认" Command="{Binding DataContext.AcknowledgeCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                        CommandParameter="{Binding}" Margin="0,0,5,0"
+                                        Visibility="{Binding AlarmStatus, Converter={StaticResource AlarmStatusToVisibilityConverter}}"/>
+                                <antd:Button Size="Small" Type="Default" Status="Success" Content="解决" Command="{Binding DataContext.ResolveCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                        CommandParameter="{Binding}" Margin="0,0,5,0"/>
+                                <antd:Button Size="Small" Type="Default" Content="忽略" Command="{Binding DataContext.IgnoreCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                        CommandParameter="{Binding}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </antd:Table.Columns>
+        </antd:Table>
+
+        <!-- 分页控件 -->
+        <Border Grid.Row="3" Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgContainer}}" Padding="10">
+            <Grid>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                    <TextBlock Text="共 " Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding TotalCount}" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <TextBlock Text=" 条记录" Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}" VerticalAlignment="Center"/>
+                    <TextBlock Text="  第 " Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}" VerticalAlignment="Center" Margin="15,0,0,0"/>
+                    <TextBlock Text="{Binding CurrentPage}" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <TextBlock Text=" 页" Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <antd:Button Size="Small" Type="Default" Content="上一页" Command="{Binding PageChangedCommand}" 
+                            CommandParameter="prev" Margin="0,0,5,0"/>
+                    <antd:Button Size="Small" Type="Default" Content="下一页" Command="{Binding PageChangedCommand}"
+                            CommandParameter="next" Margin="5,0,0,0"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

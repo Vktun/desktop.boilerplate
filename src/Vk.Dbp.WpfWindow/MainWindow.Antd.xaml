@@ -1,0 +1,109 @@
+<antd:AntdWindow x:Class="Dabp.WpfWindow.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:prism="http://prismlibrary.com/"
+        xmlns:antd="clr-namespace:Vktun.Antd.Wpf;assembly=Vktun.Antd.Wpf"
+        xmlns:core="clr-namespace:Vktun.Antd;assembly=Vktun.Antd.Core"
+        xmlns:preview="clr-namespace:Dabp.WpfWindow.Preview"
+        preview:AntdPreviewScope.Enabled="True"
+        preview:AntdPreviewScope.Mode="{DynamicResource Dbp.AntdPreview.ThemeMode}"
+        prism:ViewModelLocator.AutoWireViewModel="True"
+        Title="{Binding Title}" Height="820" Width="1380" MinWidth="1040" MinHeight="680"
+        WindowStartupLocation="CenterScreen" PreviewKeyDown="WorkspacePreviewKeyDown">
+    <antd:AntdWindow.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries><antd:AntdThemeResources /></ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="WorkspaceBooleanVisibility"/>
+        </ResourceDictionary>
+    </antd:AntdWindow.Resources>
+    <antd:AntdWindow.TitleBarContent>
+        <TextBlock Text="Dabp · Antd Preview" FontSize="12" VerticalAlignment="Center"
+                   Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
+    </antd:AntdWindow.TitleBarContent>
+    <Grid Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgLayout}}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="SidebarColumn" Width="240" MinWidth="200" MaxWidth="340"/>
+            <ColumnDefinition x:Name="SidebarGapColumn" Width="6"/>
+            <ColumnDefinition Width="*" MinWidth="0"/>
+        </Grid.ColumnDefinitions>
+        <ContentControl x:Name="SidebarHost" prism:RegionManager.RegionName="HeaderRegion"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+        <GridSplitter x:Name="SidebarSplitter" Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                      ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="Transparent"
+                      DragCompleted="SidebarSplitter_DragCompleted" KeyUp="SidebarSplitter_KeyUp"/>
+        <Border Grid.Column="2" Margin="8,8,10,10" Padding="4"
+                Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgContainer}}"
+                BorderBrush="{DynamicResource {x:Static core:AntdResourceKeys.BrushBorderSecondary}}"
+                BorderThickness="1" CornerRadius="{DynamicResource {x:Static core:AntdResourceKeys.BorderRadiusMiddle}}">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Padding="4,2,4,6" Margin="0,0,0,4"
+                        BorderThickness="0,0,0,1"
+                        BorderBrush="{DynamicResource {x:Static core:AntdResourceKeys.BrushBorderSecondary}}">
+                    <antd:Button x:Name="SidebarToggle" Size="Small" Type="Text"
+                                 HorizontalAlignment="Left" Content="收起导航"
+                                 Click="SidebarToggle_Click" AutomationProperties.Name="收起导航"/>
+                </Border>
+                <ScrollViewer x:Name="WorkspaceHost" DockPanel.Dock="Top" HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Disabled" Margin="0,0,0,6"
+                              Visibility="{Binding HasTabs, Converter={StaticResource WorkspaceBooleanVisibility}, FallbackValue=Collapsed}"
+                              IsEnabled="{Binding CanInteract, FallbackValue=False}">
+                    <ItemsControl ItemsSource="{Binding Tabs}" x:Name="WorkspaceItems">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,0,4,0" Padding="2" BorderThickness="1"
+                                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CornerRadius="{DynamicResource {x:Static core:AntdResourceKeys.BorderRadiusMiddle}}">
+                                    <Border.ContextMenu>
+                                        <ContextMenu DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
+                                            <MenuItem Header="关闭标签" Command="{Binding Tag.CloseCommand}" CommandParameter="{Binding DataContext.Route}"/>
+                                            <MenuItem Header="关闭其他标签" Command="{Binding Tag.CloseOthersCommand}" CommandParameter="{Binding DataContext.Route}"/>
+                                            <MenuItem Header="关闭右侧标签" Command="{Binding Tag.CloseRightCommand}" CommandParameter="{Binding DataContext.Route}"/>
+                                        </ContextMenu>
+                                    </Border.ContextMenu>
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource {x:Static core:AntdResourceKeys.BrushBorderSecondary}}"/>
+                                            <Setter Property="Background" Value="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgContainer}}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource {x:Static core:AntdResourceKeys.BrushPrimary}}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel Orientation="Horizontal">
+                                        <antd:Button Size="Small" Content="{Binding Title}" CommandParameter="{Binding Route}"
+                                                     Command="{Binding DataContext.ActivateCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
+                                            <antd:Button.Style>
+                                                <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource {x:Type antd:Button}}">
+                                                    <Setter Property="Type" Value="Text"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </antd:Button.Style>
+                                        </antd:Button>
+                                        <antd:Button Size="Small" Type="Text" Content="×" ToolTip="关闭标签"
+                                                     AutomationProperties.Name="{Binding Title, StringFormat='关闭 {0}'}"
+                                                     Visibility="{Binding CanClose, Converter={StaticResource WorkspaceBooleanVisibility}}"
+                                                     CommandParameter="{Binding Route}"
+                                                     Command="{Binding DataContext.CloseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <ContentControl prism:RegionManager.RegionName="ContentRegion"
+                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+            </DockPanel>
+        </Border>
+        <preview:PreviewFeedbackHost x:Name="FeedbackHost" Grid.ColumnSpan="3" VerticalAlignment="Top"
+                                     HorizontalAlignment="Center" Margin="16" MaxWidth="560" Panel.ZIndex="10" IsHitTestVisible="False"/>
+    </Grid>
+</antd:AntdWindow>

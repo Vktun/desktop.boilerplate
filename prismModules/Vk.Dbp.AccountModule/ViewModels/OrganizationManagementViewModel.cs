@@ -7,10 +7,14 @@ using Prism.Mvvm;
 using Vk.Dbp.AccountModule.Models;
 using Vk.Dbp.AccountModule.Services;
 
+using Vk.Dbp.Contracts.Services;
+
 namespace Vk.Dbp.AccountModule.ViewModels
 {
     public class OrganizationManagementViewModel : BindableBase
     {
+        private readonly IUiFeedbackService _feedback;
+        private readonly IUiDialogService _dialogs;
         private readonly IOrganizationService _organizationService;
         private readonly IUserService _userService;
 
@@ -109,8 +113,10 @@ namespace Vk.Dbp.AccountModule.ViewModels
         public DelegateCommand RemoveUserCommand { get; }
         public DelegateCommand RefreshUsersCommand { get; }
 
-        public OrganizationManagementViewModel(IOrganizationService organizationService, IUserService userService)
+        public OrganizationManagementViewModel(IOrganizationService organizationService, IUserService userService, IUiFeedbackService? feedback = null, IUiDialogService? dialogs = null)
         {
+            _feedback = feedback ?? LegacyUiFeedbackService.Instance;
+            _dialogs = dialogs ?? LegacyUiDialogService.Instance;
             _organizationService = organizationService ?? throw new ArgumentNullException(nameof(organizationService));
             _userService = userService ?? throw new ArgumentNullException(nameof(userService));
 
@@ -176,7 +182,7 @@ namespace Vk.Dbp.AccountModule.ViewModels
         {
             if (string.IsNullOrWhiteSpace(NewOrgName))
             {
-                HandyControl.Controls.Growl.Warning("请输入组织名称！");
+                _feedback.Show("请输入组织名称！", UiFeedbackKind.Warning);
                 return;
             }
 
@@ -193,11 +199,11 @@ namespace Vk.Dbp.AccountModule.ViewModels
                 OrganizationTree.Add(orgUnit);
                 NewOrgName = string.Empty;
                 NewOrgCode = string.Empty;
-                HandyControl.Controls.Growl.Success("组织创建成功！");
+                _feedback.Show("组织创建成功！", UiFeedbackKind.Success);
             }
             else
             {
-                HandyControl.Controls.Growl.Error("组织创建失败！");
+                _feedback.Show("组织创建失败！", UiFeedbackKind.Error);
             }
         }
 
@@ -205,13 +211,13 @@ namespace Vk.Dbp.AccountModule.ViewModels
         {
             if (SelectedOrganization == null)
             {
-                HandyControl.Controls.Growl.Warning("请先选择父组织！");
+                _feedback.Show("请先选择父组织！", UiFeedbackKind.Warning);
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(NewOrgName))
             {
-                HandyControl.Controls.Growl.Warning("请输入组织名称！");
+                _feedback.Show("请输入组织名称！", UiFeedbackKind.Warning);
                 return;
             }
 
@@ -228,11 +234,11 @@ namespace Vk.Dbp.AccountModule.ViewModels
                 SelectedOrganization.Children.Add(orgUnit);
                 NewOrgName = string.Empty;
                 NewOrgCode = string.Empty;
-                HandyControl.Controls.Growl.Success("子组织创建成功！");
+                _feedback.Show("子组织创建成功！", UiFeedbackKind.Success);
             }
             else
             {
-                HandyControl.Controls.Growl.Error("子组织创建失败！");
+                _feedback.Show("子组织创建失败！", UiFeedbackKind.Error);
             }
         }
 
@@ -250,7 +256,7 @@ namespace Vk.Dbp.AccountModule.ViewModels
             {
                 NewOrgName = SelectedOrganization.DisplayName;
                 NewOrgCode = SelectedOrganization.Code;
-                HandyControl.Controls.Growl.Info("请修改组织名称和编码后再次点击保存！");
+                _feedback.Show("请修改组织名称和编码后再次点击保存！", UiFeedbackKind.Info);
                 return;
             }
 
@@ -262,11 +268,11 @@ namespace Vk.Dbp.AccountModule.ViewModels
             {
                 NewOrgName = string.Empty;
                 NewOrgCode = string.Empty;
-                HandyControl.Controls.Growl.Success("组织更新成功！");
+                _feedback.Show("组织更新成功！", UiFeedbackKind.Success);
             }
             else
             {
-                HandyControl.Controls.Growl.Error("组织更新失败！");
+                _feedback.Show("组织更新失败！", UiFeedbackKind.Error);
             }
         }
 
@@ -280,13 +286,9 @@ namespace Vk.Dbp.AccountModule.ViewModels
             if (SelectedOrganization == null)
                 return;
 
-            var result = HandyControl.Controls.MessageBox.Show(
-                $"确定要删除组织 '{SelectedOrganization.DisplayName}' 吗？\n该操作将同时移除组织内的用户关联。",
-                "确认删除",
-                System.Windows.MessageBoxButton.YesNo,
-                System.Windows.MessageBoxImage.Question);
+            bool result = _dialogs.Confirm($"确定要删除组织 '{SelectedOrganization.DisplayName}' 吗？\n该操作将同时移除组织内的用户关联。", "确认删除");
 
-            if (result == System.Windows.MessageBoxResult.Yes)
+            if (result)
             {
                 var success = await _organizationService.DeleteOrganizationUnitAsync(SelectedOrganization.Id);
                 if (success)
@@ -294,11 +296,11 @@ namespace Vk.Dbp.AccountModule.ViewModels
                     RemoveFromTree(OrganizationTree, SelectedOrganization);
                     SelectedOrganization = null;
                     OrganizationUsers.Clear();
-                    HandyControl.Controls.Growl.Success("组织删除成功！");
+                    _feedback.Show("组织删除成功！", UiFeedbackKind.Success);
                 }
                 else
                 {
-                    HandyControl.Controls.Growl.Error("组织删除失败！");
+                    _feedback.Show("组织删除失败！", UiFeedbackKind.Error);
                 }
             }
         }
@@ -335,11 +337,11 @@ namespace Vk.Dbp.AccountModule.ViewModels
             {
                 OrganizationUsers.Add(SelectedAvailableUser);
                 AvailableUsers.Remove(SelectedAvailableUser);
-                HandyControl.Controls.Growl.Success("用户添加成功！");
+                _feedback.Show("用户添加成功！", UiFeedbackKind.Success);
             }
             else
             {
-                HandyControl.Controls.Growl.Error("用户添加失败！");
+                _feedback.Show("用户添加失败！", UiFeedbackKind.Error);
             }
         }
 
@@ -361,11 +363,11 @@ namespace Vk.Dbp.AccountModule.ViewModels
             {
                 OrganizationUsers.Remove(SelectedUser);
                 AvailableUsers.Add(SelectedUser);
-                HandyControl.Controls.Growl.Success("用户移除成功！");
+                _feedback.Show("用户移除成功！", UiFeedbackKind.Success);
             }
             else
             {
-                HandyControl.Controls.Growl.Error("用户移除失败！");
+                _feedback.Show("用户移除失败！", UiFeedbackKind.Error);
             }
         }
 

@@ -1,8 +1,10 @@
 using System;
 using System.Diagnostics;
+using System.Linq;
 using System.Windows;
 using Dabp.Services.Settings;
 using Dabp.Utils.Exceptions;
+using Vk.Dbp.Contracts.Services;
 
 namespace Dabp.WpfWindow.Services
 {
@@ -32,13 +34,25 @@ namespace Dabp.WpfWindow.Services
 
         private readonly IAppSettingsService _appSettingsService;
         private string _currentTheme;
+#if ANTD_PREVIEW
+        private const string AppearanceKey = "AntdAppearance";
+        public DesktopAppearance Appearance { get; private set; }
+        public event EventHandler? AppearanceChanged;
+#endif
 
         public ThemeService(IAppSettingsService appSettingsService)
         {
             _appSettingsService = appSettingsService ?? throw new ArgumentNullException(nameof(appSettingsService));
-            _currentTheme = GetSavedTheme() ?? LightTheme;
+            _currentTheme = NormalizeTheme(GetSavedTheme()) ?? LightTheme;
 
+#if ANTD_PREVIEW
+            Appearance = DesktopAppearance.Parse(GetSavedAppearance(), _currentTheme);
+            _currentTheme = Appearance.ColorMode;
+#endif
             ApplyThemeResourceDictionary(_currentTheme);
+#if ANTD_PREVIEW
+            ApplyAppearanceMarker();
+#endif
             Debug.WriteLine($"[ThemeService] Initialized theme: {_currentTheme}");
         }
 
@@ -48,44 +62,83 @@ namespace Dabp.WpfWindow.Services
 
         public void SetTheme(string themeName)
         {
-            if (string.IsNullOrWhiteSpace(themeName))
-            {
+            var normalized = NormalizeTheme(themeName);
+            if (normalized is null || normalized == _currentTheme)
                 return;
-            }
+#if ANTD_PREVIEW
+            SetAppearance(normalized == DarkTheme ? DesktopAppearance.IndustrialDark : DesktopAppearance.Enterprise, Appearance.Density);
+#else
 
-            if (!string.Equals(themeName, LightTheme, StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(themeName, DarkTheme, StringComparison.OrdinalIgnoreCase))
+            var oldTheme = _currentTheme;
+            // Load the resource dictionary before changing persisted/current state.
+            ApplyThemeResourceDictionary(normalized);
+            _currentTheme = normalized;
+            SaveTheme(normalized);
+
+            ThemeChanged?.Invoke(this, new ThemeChangedEventArgs
             {
-                return;
-            }
+                OldTheme = oldTheme,
+                NewTheme = normalized
+            });
+#endif
+        }
 
-            if (string.Equals(themeName, _currentTheme, StringComparison.OrdinalIgnoreCase))
+#if ANTD_PREVIEW
+        public void SetAppearance(string profile, string density)
+        {
+            var normalizedProfile = DesktopAppearance.NormalizeProfile(profile);
+            var normalizedDensity = DesktopAppearance.NormalizeDensity(density);
+            if (normalizedProfile is null || normalizedDensity is null) return;
+            var next = new DesktopAppearance(normalizedProfile, normalizedDensity);
+            if (next == Appearance) return;
+
+            var oldTheme = _currentTheme;
+            if (next.ColorMode != oldTheme)
+                ApplyThemeResourceDictionary(next.ColorMode);
+            Appearance = next;
+            _currentTheme = next.ColorMode;
+            ApplyAppearanceMarker();
+            SaveAppearance(next.Marker);
+            SaveTheme(_currentTheme); // preserve the legacy Light/Dark preference
+            if (oldTheme != _currentTheme)
+                ThemeChanged?.Invoke(this, new ThemeChangedEventArgs { OldTheme = oldTheme, NewTheme = _currentTheme });
+            AppearanceChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void ApplyAppearanceMarker()
+        {
+            if (Application.Current is { } app)
             {
-                return;
+                app.Dispatcher.VerifyAccess();
+                app.Resources["Dbp.AntdPreview.ThemeMode"] = Appearance.Marker;
             }
+        }
 
-            string oldTheme = _currentTheme;
-            _currentTheme = themeName;
-
-            try
+        private string? GetSavedAppearance()
+        {
+            try { return _appSettingsService.GetValue<string?>(AppearanceKey, null); }
+            catch (Exception ex) when (ExpectedOperationExceptionFilter.IsExpectedFileOperationException(ex))
             {
-                ApplyThemeResourceDictionary(themeName);
-                SaveTheme(themeName);
+                Debug.WriteLine($"[ThemeService] Failed to load appearance: {ex.Message}");
+                return null;
+            }
+        }
 
-                ThemeChanged?.Invoke(this, new ThemeChangedEventArgs
-                {
-                    OldTheme = oldTheme,
-                    NewTheme = themeName
-                });
-            }
-            catch (Exception ex) when (
-                ExpectedOperationExceptionFilter.IsExpectedFileOperationException(ex) ||
-                ex is InvalidOperationException ||
-                ex is UriFormatException)
+        private void SaveAppearance(string marker)
+        {
+            try { _appSettingsService.SetValue(AppearanceKey, marker); }
+            catch (Exception ex) when (ExpectedOperationExceptionFilter.IsExpectedFileOperationException(ex))
             {
-                _currentTheme = oldTheme;
-                throw;
+                Debug.WriteLine($"[ThemeService] Failed to save appearance: {ex.Message}");
             }
+        }
+#endif
+
+        private static string? NormalizeTheme(string? themeName)
+        {
+            if (string.Equals(themeName, LightTheme, StringComparison.OrdinalIgnoreCase)) return LightTheme;
+            if (string.Equals(themeName, DarkTheme, StringComparison.OrdinalIgnoreCase)) return DarkTheme;
+            return null;
         }
 
         public string[] GetAvailableThemes()
@@ -101,28 +154,34 @@ namespace Dabp.WpfWindow.Services
                 return;
             }
 
-            var mergedDictionaries = app.Resources.MergedDictionaries;
-            for (int index = mergedDictionaries.Count - 1; index >= 0; index--)
+            app.Dispatcher.VerifyAccess();
+            var replacement = new ResourceDictionary
             {
-                ResourceDictionary dictionary = mergedDictionaries[index];
-                string? source = dictionary.Source?.ToString();
-                if (string.IsNullOrWhiteSpace(source))
-                {
-                    continue;
-                }
+                Source = new Uri($"pack://application:,,,/Themes/{themeName}Theme.xaml", UriKind.Absolute)
+            };
+            var mergedDictionaries = app.Resources.MergedDictionaries;
+            var themeIndexes = Enumerable.Range(0, mergedDictionaries.Count)
+                .Where(index => IsLegacyTheme(mergedDictionaries[index])).ToArray();
 
-                if (source.EndsWith("/Themes/LightTheme.xaml", StringComparison.OrdinalIgnoreCase) ||
-                    source.EndsWith("/Themes/DarkTheme.xaml", StringComparison.OrdinalIgnoreCase))
-                {
-                    mergedDictionaries.RemoveAt(index);
-                }
+            if (themeIndexes.Length == 0)
+            {
+                mergedDictionaries.Add(replacement);
+                return;
             }
 
-            string uriPath = $"pack://application:,,,/Themes/{themeName}Theme.xaml";
-            mergedDictionaries.Add(new ResourceDictionary
-            {
-                Source = new Uri(uriPath, UriKind.Absolute)
-            });
+            // Replace the active dictionary at its existing precedence; no
+            // intermediate empty theme and no global Antd style replacement.
+            mergedDictionaries[themeIndexes[^1]] = replacement;
+            for (int i = themeIndexes.Length - 2; i >= 0; i--)
+                mergedDictionaries.RemoveAt(themeIndexes[i]);
+        }
+
+        private static bool IsLegacyTheme(ResourceDictionary dictionary)
+        {
+            var source = dictionary.Source?.ToString();
+            return source is not null &&
+                (source.EndsWith("/Themes/LightTheme.xaml", StringComparison.OrdinalIgnoreCase) ||
+                 source.EndsWith("/Themes/DarkTheme.xaml", StringComparison.OrdinalIgnoreCase));
         }
 
         private string? GetSavedTheme()

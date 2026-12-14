@@ -9,10 +9,14 @@ using Vk.Dbp.AccountModule.Services;
 using Vk.Dbp.AccountModule.Views;
 using Vk.Dbp.Services.Audit;
 
+using Vk.Dbp.Contracts.Services;
+
 namespace Vk.Dbp.AccountModule.ViewModels
 {
     public class RoleManagementViewModel : BindableBase
     {
+        private readonly IUiFeedbackService _feedback;
+        private readonly IUiDialogService _dialogs;
         private readonly IRoleService _roleService;
         private readonly IPermissionService _permissionService;
         private readonly IAuditLogService _auditLogService;
@@ -57,8 +61,10 @@ namespace Vk.Dbp.AccountModule.ViewModels
         public DelegateCommand<Role?> EnableRoleCommand { get; }
 
         public RoleManagementViewModel(IRoleService roleService, IPermissionService permissionService,
-            IAuditLogService auditLogService)
+            IAuditLogService auditLogService, IUiFeedbackService? feedback = null, IUiDialogService? dialogs = null)
         {
+            _feedback = feedback ?? LegacyUiFeedbackService.Instance;
+            _dialogs = dialogs ?? LegacyUiDialogService.Instance;
             _roleService = roleService ?? throw new ArgumentNullException(nameof(roleService));
             _permissionService = permissionService ?? throw new ArgumentNullException(nameof(permissionService));
             _auditLogService = auditLogService ?? throw new ArgumentNullException(nameof(auditLogService));
@@ -88,7 +94,7 @@ namespace Vk.Dbp.AccountModule.ViewModels
             }
             catch (Exception ex) when (ExpectedOperationExceptionFilter.IsExpectedDataOperationException(ex))
             {
-                HandyControl.Controls.Growl.Error($"加载角色失败: {ex.Message}");
+                _feedback.Show($"加载角色失败: {ex.Message}", UiFeedbackKind.Error);
             }
             finally
             {
@@ -153,23 +159,19 @@ namespace Vk.Dbp.AccountModule.ViewModels
             if (role == null || role.Id == 1)
                 return;
 
-            var result = HandyControl.Controls.MessageBox.Show(
-                $"确定要删除角色 '{role.Name}' 吗?",
-                "确认删除",
-                System.Windows.MessageBoxButton.YesNo,
-                System.Windows.MessageBoxImage.Question);
+            bool result = _dialogs.Confirm($"确定要删除角色 '{role.Name}' 吗?", "确认删除");
 
-            if (result == System.Windows.MessageBoxResult.Yes)
+            if (result)
             {
                 var success = await _roleService.DeleteRoleAsync(role.Id);
                 if (success)
                 {
                     Roles.Remove(role);
-                    HandyControl.Controls.Growl.Success("角色删除成功!");
+                    _feedback.Show("角色删除成功!", UiFeedbackKind.Success);
                 }
                 else
                 {
-                    HandyControl.Controls.Growl.Error("角色删除失败!");
+                    _feedback.Show("角色删除失败!", UiFeedbackKind.Error);
                 }
             }
         }
@@ -217,12 +219,12 @@ namespace Vk.Dbp.AccountModule.ViewModels
             
             if (success)
             {
-                HandyControl.Controls.Growl.Success($"角色{(role.IsEnabled ? "启用" : "禁用")}成功!");
+                _feedback.Show($"角色{(role.IsEnabled ? "启用" : "禁用")}成功!", UiFeedbackKind.Success);
             }
             else
             {
                 role.IsEnabled = !role.IsEnabled;
-                HandyControl.Controls.Growl.Error($"角色{(role.IsEnabled ? "启用" : "禁用")}失败!");
+                _feedback.Show($"角色{(role.IsEnabled ? "启用" : "禁用")}失败!", UiFeedbackKind.Error);
             }
         }
 

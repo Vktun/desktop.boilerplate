@@ -1,7 +1,6 @@
 using System.IO;
 using Prism.Mvvm;
 using Vk.Dbp.Contracts.Services;
-using Growl = HandyControl.Controls.Growl;
 
 namespace Vk.Dbp.DeviceModule.ViewModels;
 
@@ -13,8 +12,9 @@ public abstract class ReportTabViewModelBase : BindableBase
     /// <summary>
     /// 构造子页 VM
     /// </summary>
-    protected ReportTabViewModelBase(IExportService exportService)
+    protected ReportTabViewModelBase(IExportService exportService, IUiFeedbackService? feedback = null)
     {
+        FeedbackService = feedback ?? LegacyUiFeedbackService.Instance;
         ExportService = exportService ?? throw new ArgumentNullException(nameof(exportService));
     }
 
@@ -22,21 +22,22 @@ public abstract class ReportTabViewModelBase : BindableBase
     /// 导出服务（对话框与打开产物）
     /// </summary>
     protected IExportService ExportService { get; }
+    protected IUiFeedbackService FeedbackService { get; }
 
     /// <summary>
-    /// 成功通知（默认 Growl；测试子类替换）
+    /// 成功通知（默认 UI 反馈服务；测试子类替换）
     /// </summary>
     protected virtual void NotifySuccess(string message)
     {
-        Growl.Success(message);
+        FeedbackService.Show(message, UiFeedbackKind.Success);
     }
 
     /// <summary>
-    /// 失败通知（默认 Growl；测试子类替换）
+    /// 失败通知（默认 UI 反馈服务；测试子类替换）
     /// </summary>
     protected virtual void NotifyError(string message)
     {
-        Growl.Error(message);
+        FeedbackService.Show(message, UiFeedbackKind.Error);
     }
 
     /// <summary>

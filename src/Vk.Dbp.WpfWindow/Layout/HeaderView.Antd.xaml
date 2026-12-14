@@ -1,0 +1,282 @@
+<UserControl x:Class="Dabp.WpfWindow.Layout.HeaderView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:prism="http://prismlibrary.com/"
+        xmlns:converters="clr-namespace:Dabp.WpfWindow.Converters"
+        xmlns:antd="clr-namespace:Vktun.Antd.Wpf;assembly=Vktun.Antd.Wpf"
+        xmlns:core="clr-namespace:Vktun.Antd;assembly=Vktun.Antd.Core"
+        xmlns:preview="clr-namespace:Dabp.WpfWindow.Preview"
+        preview:AntdPreviewScope.Enabled="True"
+        preview:AntdPreviewScope.Mode="{DynamicResource Dbp.AntdPreview.ThemeMode}"
+        prism:ViewModelLocator.AutoWireViewModel="True">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries><antd:AntdThemeResources /></ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+            <converters:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter"/>
+            <Style x:Key="SidebarSectionLabel" TargetType="TextBlock">
+                <Setter Property="Margin" Value="10,14,0,6"/>
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="Foreground" Value="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
+            </Style>
+            <Style x:Key="SidebarNavButton" TargetType="{x:Type antd:Button}" BasedOn="{StaticResource {x:Type antd:Button}}">
+                <Setter Property="Type" Value="Text"/>
+                <Setter Property="Size" Value="Middle"/>
+                <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                <Setter Property="Margin" Value="0,1"/>
+            </Style>
+            <Style x:Key="SidebarToolButton" TargetType="{x:Type antd:Button}" BasedOn="{StaticResource {x:Type antd:Button}}">
+                <Setter Property="Size" Value="Small"/>
+                <Setter Property="Margin" Value="3"/>
+                <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Border Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgContainer}}"
+            BorderBrush="{DynamicResource {x:Static core:AntdResourceKeys.BrushBorderSecondary}}" BorderThickness="0,0,1,0">
+        <Grid Margin="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <StackPanel Orientation="Horizontal" Margin="4,8,0,10">
+                <Border Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushPrimary}}" Width="36" Height="36"
+                        CornerRadius="{DynamicResource {x:Static core:AntdResourceKeys.BorderRadiusMiddle}}">
+                    <TextBlock Text="D" FontSize="20" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="Dabp" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}"/>
+                    <TextBlock Text="企业桌面工作台" FontSize="12" Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
+                </StackPanel>
+            </StackPanel>
+            <DockPanel Grid.Row="1">
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <antd:Input x:Name="NavigationSearchBox" Placeholder="搜索功能（Ctrl+K）"
+                                Text="{Binding NavigationSearch, UpdateSourceTrigger=PropertyChanged}"
+                                AutomationProperties.Name="搜索导航功能">
+                        <antd:Input.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding OpenFirstResultCommand}"/>
+                        </antd:Input.InputBindings>
+                    </antd:Input>
+                    <TextBlock Text="没有匹配的功能" Margin="10,8,0,0"
+                               Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"
+                               Visibility="{Binding HasNavigationResults, Converter={StaticResource InverseBooleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding NavigationGroups}" x:Name="NavigationGroupsItems">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource SidebarSectionLabel}"/>
+                                    <ItemsControl ItemsSource="{Binding Items}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <antd:Button Content="{Binding Title}" CommandParameter="{Binding Route}"
+                                                             Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}">
+                                                    <antd:Button.Style>
+                                                        <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource SidebarNavButton}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                    <Setter Property="Type" Value="Primary"/>
+                                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </antd:Button.Style>
+                                                </antd:Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+            <StackPanel Grid.Row="2" Margin="0,12,0,0">
+                <antd:Divider Margin="0,4,0,8"/>
+                <UniformGrid Columns="2">
+                    <antd:Button x:Name="ThemeButton" Style="{StaticResource SidebarToolButton}" Command="{Binding ToggleThemeCommand}"
+                                 CommandParameter="{Binding CurrentTheme}" Content="{Binding CurrentTheme, StringFormat='主题 · {0}'}">
+                        <antd:Button.ContextMenu>
+                            <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                <MenuItem Header="企业亮色" Command="{Binding SetAppearanceProfileCommand}" CommandParameter="Enterprise"/>
+                                <MenuItem Header="工业暗色" Command="{Binding SetAppearanceProfileCommand}" CommandParameter="IndustrialDark"/>
+                            </ContextMenu>
+                        </antd:Button.ContextMenu>
+                    </antd:Button>
+                    <antd:Button Style="{StaticResource SidebarToolButton}" Command="{Binding NotificationCommand}"
+                                 Content="{Binding NotificationBadgeCount, StringFormat='通知 · {0}'}"/>
+                    <antd:Button Style="{StaticResource SidebarToolButton}" Command="{Binding AlarmCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding AlarmBadgeCount, StringFormat='告警 · {0}'}"/>
+                            <TextBlock Text=" !" FontWeight="Bold" Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushError}}"
+                                       Visibility="{Binding HasCriticalAlarm, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                        </StackPanel>
+                    </antd:Button>
+                    <antd:Button Style="{StaticResource SidebarToolButton}" Content="锁定" Command="{Binding LockCommand}"
+                                 Visibility="{Binding IsLoggedIn, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                </UniformGrid>
+                <antd:Button Style="{StaticResource SidebarToolButton}" Click="AppearanceButton_Click"
+                             Content="{Binding AppearanceSummary, StringFormat='外观 · {0}'}"
+                             ToolTip="选择主题及控件密度">
+                    <antd:Button.ContextMenu>
+                        <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                            <MenuItem Header="主题" IsEnabled="False"/>
+                            <MenuItem Header="Enterprise · 企业亮色" Command="{Binding SetAppearanceProfileCommand}" CommandParameter="Enterprise">
+                                    <MenuItem.Style>
+                                        <Style TargetType="MenuItem">
+                                            <Setter Property="IsCheckable" Value="False"/>
+                                            <Setter Property="IsChecked" Value="False"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AppearanceProfile}" Value="Enterprise">
+                                                    <Setter Property="IsChecked" Value="True"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </MenuItem.Style>
+                                </MenuItem>
+                                <MenuItem Header="Industrial Dark · 工业暗色" Command="{Binding SetAppearanceProfileCommand}" CommandParameter="IndustrialDark">
+                                    <MenuItem.Style>
+                                        <Style TargetType="MenuItem">
+                                            <Setter Property="IsCheckable" Value="False"/>
+                                            <Setter Property="IsChecked" Value="False"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AppearanceProfile}" Value="IndustrialDark">
+                                                    <Setter Property="IsChecked" Value="True"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </MenuItem.Style>
+                                </MenuItem>
+                                <MenuItem Header="Modern Fluent · 现代桌面" Command="{Binding SetAppearanceProfileCommand}" CommandParameter="ModernFluent">
+                                    <MenuItem.Style>
+                                        <Style TargetType="MenuItem">
+                                            <Setter Property="IsCheckable" Value="False"/>
+                                            <Setter Property="IsChecked" Value="False"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AppearanceProfile}" Value="ModernFluent">
+                                                    <Setter Property="IsChecked" Value="True"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </MenuItem.Style>
+                                </MenuItem>
+                                <MenuItem Header="Minimal · 极简" Command="{Binding SetAppearanceProfileCommand}" CommandParameter="Minimal">
+                                    <MenuItem.Style>
+                                        <Style TargetType="MenuItem">
+                                            <Setter Property="IsCheckable" Value="False"/>
+                                            <Setter Property="IsChecked" Value="False"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AppearanceProfile}" Value="Minimal">
+                                                    <Setter Property="IsChecked" Value="True"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </MenuItem.Style>
+                                </MenuItem>
+                            <Separator/>
+                            <MenuItem Header="控件密度" IsEnabled="False"/>
+                            <MenuItem Header="使用预设默认" Command="{Binding SetAppearanceDensityCommand}" CommandParameter="Profile">
+                                    <MenuItem.Style>
+                                        <Style TargetType="MenuItem">
+                                            <Setter Property="IsCheckable" Value="False"/>
+                                            <Setter Property="IsChecked" Value="False"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AppearanceDensity}" Value="Profile">
+                                                    <Setter Property="IsChecked" Value="True"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </MenuItem.Style>
+                                </MenuItem>
+                                <MenuItem Header="Comfortable · 舒适" Command="{Binding SetAppearanceDensityCommand}" CommandParameter="Comfortable">
+                                    <MenuItem.Style>
+                                        <Style TargetType="MenuItem">
+                                            <Setter Property="IsCheckable" Value="False"/>
+                                            <Setter Property="IsChecked" Value="False"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AppearanceDensity}" Value="Comfortable">
+                                                    <Setter Property="IsChecked" Value="True"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </MenuItem.Style>
+                                </MenuItem>
+                                <MenuItem Header="Compact · 紧凑" Command="{Binding SetAppearanceDensityCommand}" CommandParameter="Compact">
+                                    <MenuItem.Style>
+                                        <Style TargetType="MenuItem">
+                                            <Setter Property="IsCheckable" Value="False"/>
+                                            <Setter Property="IsChecked" Value="False"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AppearanceDensity}" Value="Compact">
+                                                    <Setter Property="IsChecked" Value="True"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </MenuItem.Style>
+                                </MenuItem>
+                                <MenuItem Header="Touch · 触控" Command="{Binding SetAppearanceDensityCommand}" CommandParameter="Touch">
+                                    <MenuItem.Style>
+                                        <Style TargetType="MenuItem">
+                                            <Setter Property="IsCheckable" Value="False"/>
+                                            <Setter Property="IsChecked" Value="False"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AppearanceDensity}" Value="Touch">
+                                                    <Setter Property="IsChecked" Value="True"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </MenuItem.Style>
+                                </MenuItem>
+                        </ContextMenu>
+                    </antd:Button.ContextMenu>
+                </antd:Button>
+                <Border Margin="0,10,0,0" Padding="8" BorderThickness="1"
+                        BorderBrush="{DynamicResource {x:Static core:AntdResourceKeys.BrushBorderSecondary}}"
+                        CornerRadius="{DynamicResource {x:Static core:AntdResourceKeys.BorderRadiusMiddle}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}"/>
+                        <TextBlock Text="{Binding UserStatus}" FontSize="12" Margin="0,3,0,6"
+                                   Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
+                        <UniformGrid Columns="2">
+                            <antd:Button Style="{StaticResource SidebarToolButton}" Content="登录" Type="Primary"
+                                         Command="{Binding LoginCommand}"
+                                         Visibility="{Binding IsLoggedIn, Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
+                            <antd:Button Style="{StaticResource SidebarToolButton}" Content="关闭程序" Status="Error"
+                                         Command="{Binding AccountCommand}" CommandParameter="Close"
+                                         Visibility="{Binding IsLoggedIn, Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
+                        </UniformGrid>
+                        <ToggleButton x:Name="Tbtn_Account" Content="账户操作" Margin="3"
+                                      IsChecked="{Binding IsAccountPopupOpen, Mode=TwoWay}"
+                                      Visibility="{Binding IsLoggedIn, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                        <Popup IsOpen="{Binding IsAccountPopupOpen, Mode=TwoWay}" Placement="Top"
+                               PlacementTarget="{Binding ElementName=Tbtn_Account}" AllowsTransparency="True" StaysOpen="True">
+                            <Border Width="228" Padding="12" BorderThickness="1"
+                                    Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgElevated}}"
+                                    BorderBrush="{DynamicResource {x:Static core:AntdResourceKeys.BrushBorderSecondary}}"
+                                    CornerRadius="{DynamicResource {x:Static core:AntdResourceKeys.BorderRadiusMiddle}}">
+                                <StackPanel>
+                                    <TextBlock Text="账户操作" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                    <UniformGrid Columns="2">
+                                        <antd:Button Style="{StaticResource SidebarToolButton}" Content="修改密码" Command="{Binding AccountCommand}"
+                                                     CommandParameter="ChangePassword" IsEnabled="{Binding IsLoggedIn}"/>
+                                        <antd:Button Style="{StaticResource SidebarToolButton}" Content="注销" Command="{Binding AccountCommand}"
+                                                     CommandParameter="Logout" IsEnabled="{Binding IsLoggedIn}"/>
+                                        <antd:Button Style="{StaticResource SidebarToolButton}" Content="关机" Command="{Binding AccountCommand}"
+                                                     CommandParameter="Shutdown"/>
+                                        <antd:Button Style="{StaticResource SidebarToolButton}" Content="关闭程序" Status="Error"
+                                                     Command="{Binding AccountCommand}" CommandParameter="Close"/>
+                                    </UniformGrid>
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

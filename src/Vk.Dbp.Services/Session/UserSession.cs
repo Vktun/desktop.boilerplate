@@ -147,6 +147,12 @@ public class UserSession : BindableBase, IUserSession
     /// </summary>
     public void Login(int userId, string username, string realName, string email, string phone, string token = "")
     {
+        // End the previous identity before exposing any new account fields.
+        // A caller must load and set the new permission list explicitly.
+        IsLoggedIn = false;
+        Permissions = new List<string>();
+        IsLocked = false;
+        LockReason = string.Empty;
         UserId = userId;
         Username = username;
         RealName = realName;
@@ -154,6 +160,7 @@ public class UserSession : BindableBase, IUserSession
         Phone = phone;
         Token = token;
         LoginTime = DateTime.Now;
+        LastActivityTime = LoginTime;
         IsLoggedIn = true;
     }
 
@@ -162,15 +169,18 @@ public class UserSession : BindableBase, IUserSession
     /// </summary>
     public void Logout()
     {
+        // Notify consumers of signed-out state before resetting identity fields.
+        IsLoggedIn = false;
+        Permissions = new List<string>();
+        IsLocked = false;
+        LockReason = string.Empty;
         UserId = 0;
         Username = string.Empty;
         RealName = string.Empty;
         Email = string.Empty;
         Phone = string.Empty;
         Token = string.Empty;
-        IsLoggedIn = false;
         LoginTime = default;
-        Permissions = new List<string>();
     }
 
     /// <summary>

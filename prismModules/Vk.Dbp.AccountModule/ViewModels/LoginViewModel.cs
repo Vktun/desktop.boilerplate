@@ -209,19 +209,19 @@ public class LoginViewModel : BindableBase, INavigationAware
                 return;
             }
 
-            _userSession.Login(user.Id, user.Username ?? Username, user.RealName ?? "", user.Email ?? "", user.Phone ?? "", GenerateToken());
-            await _userService.RecordLoginSuccessAsync(user.Id);
-
+            // Complete required database reads before publishing authenticated state.
             List<PermissionModel> permissions = await _permissionService.GetUserPermissionsAsync(user.Id);
             List<string> permissionCodes = permissions.Select(p => p.Code)
                 .Where(code => !string.IsNullOrWhiteSpace(code))
                 .Distinct()
                 .ToList()!;
-            _userSession.SetPermissions(permissionCodes);
-
+            await _userService.RecordLoginSuccessAsync(user.Id);
             PersistPreferences();
             await _auditLogService.LogLoginAsync(user.Id, user.Username ?? Username);
 
+            // Publish the new session and its permissions only after successful preparation.
+            _userSession.Login(user.Id, user.Username ?? Username, user.RealName ?? "", user.Email ?? "", user.Phone ?? "", GenerateToken());
+            _userSession.SetPermissions(permissionCodes);
             passwordBox.Clear();
             _navigationService.NavigateTo(ViewNames.Dashboard);
         }

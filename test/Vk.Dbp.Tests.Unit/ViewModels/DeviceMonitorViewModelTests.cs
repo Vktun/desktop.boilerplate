@@ -50,11 +50,13 @@ public sealed class DeviceMonitorViewModelTests : IDisposable
 
     private DeviceMonitorViewModel CreateViewModel()
     {
-        return new DeviceMonitorViewModel(
+        var vm = new DeviceMonitorViewModel(
             _realtimeService.Object,
             _catalogService.Object,
             _runtimeService.Object,
             _eventAggregator);
+        vm.StartMonitoring();
+        return vm;
     }
 
     private static PointValueSnapshot Snapshot(string code, double value, DateTime? timestamp = null)
@@ -180,6 +182,35 @@ public sealed class DeviceMonitorViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task UnloadReload_StopsUpdatesAndSubscribesExactlyOnce()
+    {
+        using var vm = CreateViewModel();
+        _realtimeService.Setup(s => s.GetDeviceSnapshots(1)).Returns(Array.Empty<PointValueSnapshot>());
+        vm.RefreshCommand.Execute();
+        await TimingTestHelper.WaitUntilAsync(() => vm.SelectedPoint is not null, diagnostics: "initial selection");
+        int events = 0;
+        vm.TrendDataChanged += (_, _) => Interlocked.Increment(ref events);
+        vm.StopMonitoring();
+        _eventAggregator.GetEvent<PointValuesChangedEvent>().Publish(new PointValuesBatchPayload
+        {
+            DeviceCode = "SIM-TEST-1", Samples = new[] { Snapshot("TEMP-01", 81.2) }
+        });
+        await Task.Delay(100);
+        Assert.Equal(0, Volatile.Read(ref events));
+
+        vm.StartMonitoring();
+        vm.StartMonitoring();
+        _eventAggregator.GetEvent<PointValuesChangedEvent>().Publish(new PointValuesBatchPayload
+        {
+            DeviceCode = "SIM-TEST-1", Samples = new[] { Snapshot("TEMP-01", 43.2) }
+        });
+        await TimingTestHelper.WaitUntilAsync(() => Volatile.Read(ref events) > 0, diagnostics: "resumed subscription");
+        await Task.Delay(100);
+        Assert.Equal(1, Volatile.Read(ref events));
+        vm.Points[0].DisplayValue.Should().StartWith("43.2");
+    }
+
+    [Fact]
     public async Task DeviceStatusChanged_UpdatesDeviceRowStatus()
     {
         var viewModel = CreateViewModel();
@@ -199,5 +230,41 @@ public sealed class DeviceMonitorViewModelTests : IDisposable
         await TimingTestHelper.WaitUntilAsync(
             () => viewModel.Devices[0].StatusText == "故障",
             diagnostics: "状态事件应更新设备行显示");
+    }
+
+    [Fact]
+    public async Task DeviceSwitch_ClearsPreviousPointsAndTrendBeforeCatalogCompletes()
+    {
+        using var vm = CreateViewModel();
+        var pending = new TaskCompletionSource<List<PointDefinition>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _catalogService.Setup(s => s.GetDevicesAsync(It.IsAny<bool>())).ReturnsAsync(new List<DeviceSummary>
+        {
+            new() { Id = 1, Code = "SIM-TEST-1", Name = "First", ProtocolType = "Simulated", IsEnabled = true },
+            new() { Id = 2, Code = "SIM-TEST-2", Name = "Second", ProtocolType = "Simulated", IsEnabled = true }
+        });
+        _catalogService.Setup(s => s.GetPointsAsync(2)).Returns(pending.Task);
+        _realtimeService.Setup(s => s.GetDeviceSnapshots(1)).Returns(Array.Empty<PointValueSnapshot>());
+        _realtimeService.Setup(s => s.GetDeviceSnapshots(2)).Returns(Array.Empty<PointValueSnapshot>());
+        _realtimeService.Setup(s => s.GetTrendWindow("TEMP-01", It.IsAny<int>()))
+            .Returns(new[] { Snapshot("TEMP-01", 42), Snapshot("TEMP-01", 43) });
+        vm.RefreshCommand.Execute();
+        await TimingTestHelper.WaitUntilAsync(() => vm.SelectedPoint is not null, diagnostics: "initial selection");
+        vm.CurrentTrend.Should().HaveCount(2);
+
+        vm.SelectedDevice = vm.Devices.Single(d => d.Id == 2);
+        vm.Points.Should().BeEmpty();
+        vm.SelectedPoint.Should().BeNull();
+        vm.CurrentTrend.Should().BeEmpty();
+
+        // Clearing selection also invalidates the in-flight catalog request.
+        vm.SelectedDevice = null;
+        pending.SetResult(new List<PointDefinition>
+        {
+            new() { Id = 21, DeviceId = 2, Code = "TEMP-02", Name = "Second", Address = "const(2)", IsEnabled = true }
+        });
+        // Re-select the first device; the completed older request cannot replace it.
+        vm.SelectedDevice = vm.Devices.Single(d => d.Id == 1);
+        await TimingTestHelper.WaitUntilAsync(() => vm.SelectedPoint?.Code == "TEMP-01", diagnostics: "restored selection");
+        vm.Points.Should().OnlyContain(p => p.Code == "TEMP-01" || p.Code == "LEVEL-01");
     }
 }

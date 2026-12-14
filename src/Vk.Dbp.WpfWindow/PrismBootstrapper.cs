@@ -96,6 +96,14 @@ namespace Dabp.WpfWindow
 
                     var navigationService = Container.Resolve<INavigationService>();
                     var userSession = Container.Resolve<IUserSession>();
+#if ANTD_PREVIEW
+                    if (_shell is MainWindow workspaceShell)
+                    {
+                        workspaceShell.AttachSidebarSettings(Container.Resolve<IAppSettingsService>());
+                        workspaceShell.AttachWorkspace(new WorkspaceTabsViewModel(navigationService,
+                            Container.Resolve<IMenuPermissionFilter>(), userSession));
+                    }
+#endif
 
                     string initialView = userSession.IsLoggedIn
                         ? ViewNames.Dashboard
@@ -183,6 +191,7 @@ namespace Dabp.WpfWindow
             containerRegistry.RegisterSingleton<IUserSession, UserSession>();
             containerRegistry.RegisterSingleton<IExportService, ExportService>();
             containerRegistry.RegisterSingleton<IUiDialogService, UiDialogService>();
+            containerRegistry.RegisterSingleton<IUiFeedbackService, UiFeedbackService>();
             containerRegistry.RegisterSingleton<IAppStartupService, AppStartupService>();
             containerRegistry.RegisterSingleton<ILockScreenService, LockScreenService>();
             containerRegistry.RegisterSingleton<ISessionTimeoutService, SessionTimeoutService>();

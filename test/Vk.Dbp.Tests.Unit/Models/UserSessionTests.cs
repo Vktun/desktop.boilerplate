@@ -189,5 +189,38 @@ namespace Vk.Dbp.Tests.Unit.Models
             userSession.IsLocked.Should().BeFalse("应该解除锁定");
             userSession.LockReason.Should().Be("");
         }
+        [Fact]
+        public void Login_ReplacingAccount_DoesNotRetainPermissionsOrLock()
+        {
+            var session = new UserSession();
+            session.Login(1, "first", "First", "", "");
+            session.SetPermissions(new List<string> { "old:permission" });
+            session.Lock("old lock");
+            session.Login(2, "second", "Second", "", "");
+            session.Permissions.Should().BeEmpty();
+            session.IsLocked.Should().BeFalse();
+            session.LockReason.Should().BeEmpty();
+            session.UserId.Should().Be(2);
+            session.IsLoggedIn.Should().BeTrue();
+        }
+
+        [Fact]
+        public void Logout_ClearsLockAndPublishesSignedOutBeforeIdentityChanges()
+        {
+            var session = new UserSession();
+            session.Login(1, "first", "First", "", "");
+            session.Lock("old lock");
+            bool? loggedInWhenIdCleared = null;
+            session.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(UserSession.UserId))
+                    loggedInWhenIdCleared = session.IsLoggedIn;
+            };
+            session.Logout();
+            loggedInWhenIdCleared.Should().BeFalse();
+            session.IsLocked.Should().BeFalse();
+            session.LockReason.Should().BeEmpty();
+        }
+
     }
 }

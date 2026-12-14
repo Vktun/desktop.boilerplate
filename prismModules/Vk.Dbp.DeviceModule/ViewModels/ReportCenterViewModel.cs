@@ -20,12 +20,12 @@ public sealed class ReportCenterViewModel : BindableBase, INavigationAware
         ShiftReportGenerator shiftGenerator,
         AuditLogReportGenerator auditGenerator,
         IDeviceCatalogService catalogService,
-        IExportService exportService)
+        IExportService exportService, IUiFeedbackService? feedback = null)
     {
-        AlarmReport = new AlarmReportViewModel(alarmGenerator, exportService);
-        _shiftReport = new ShiftReportViewModel(shiftGenerator, catalogService, exportService);
+        AlarmReport = new AlarmReportViewModel(alarmGenerator, exportService, feedback);
+        _shiftReport = new ShiftReportViewModel(shiftGenerator, catalogService, exportService, feedback);
         ShiftReport = _shiftReport;
-        AuditReport = new AuditReportViewModel(auditGenerator, exportService);
+        AuditReport = new AuditReportViewModel(auditGenerator, exportService, feedback);
     }
 
     /// <summary>

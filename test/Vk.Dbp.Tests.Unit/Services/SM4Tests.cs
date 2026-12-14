@@ -44,11 +44,19 @@ namespace Vk.Dbp.Tests.Unit.Services
             string plainText = "SecretMessage";
             string encrypted = SM4.Encrypt(plainText, DefaultKey);
 
-            // Act
-            Action act = () => SM4.Decrypt(encrypted, "WrongKey123456789");
+            // CBC/PKCS7 is not authenticated: a wrong key can occasionally
+            // yield valid padding. Only accept a padding failure or different text.
+            string decrypted;
+            try
+            {
+                decrypted = SM4.Decrypt(encrypted, "WrongKey123456789");
+            }
+            catch (Org.BouncyCastle.Crypto.InvalidCipherTextException)
+            {
+                return;
+            }
 
-            // Assert — wrong key should throw (padding error) or produce garbage
-            act.Should().Throw<Exception>("错误的密钥应导致解密失败");
+            decrypted.Should().NotBe(plainText, "错误密钥不能还原原始明文");
         }
 
         [Theory]

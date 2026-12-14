@@ -19,7 +19,7 @@
                 <local:RoleManagementView/>
             </TabItem>
             <TabItem Header="权限管理">
-                <local:PermissionManagementView/>
+                <local:PermissionManagementView x:Name="PermissionEditor"/>
             </TabItem>
             <TabItem Header="系统设置">
                 <local:SystemSettingsView/>
