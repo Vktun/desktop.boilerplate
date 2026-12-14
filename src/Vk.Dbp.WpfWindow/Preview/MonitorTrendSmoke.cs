@@ -193,6 +193,62 @@ internal static class MonitorTrendSmoke
                 Task.Run(() => Publish(610)).GetAwaiter().GetResult();
                 Pump();
                 AssertTrend(600, 11, 610);
+
+                // Deterministic multi-batch stress: allow dispatcher input and
+                // rendering to drain between worker bursts; verify every window.
+                int nextIndex = 611;
+                for (int batch = 0; batch < 20; batch++)
+                {
+                    int firstIndex = nextIndex;
+                    int lastIndex = firstIndex + 249;
+                    Task.Run(() =>
+                    {
+                        for (int i = firstIndex; i <= lastIndex; i++) Publish(i);
+                    }).GetAwaiter().GetResult();
+                    bool inputProcessed = false;
+                    view.Dispatcher.BeginInvoke(DispatcherPriority.Input,
+                        new Action(() => inputProcessed = true));
+                    Pump();
+                    if (!inputProcessed)
+                        throw new InvalidOperationException("Monitor input work did not drain.");
+                    AssertTrend(600, lastIndex - 599, lastIndex);
+                    nextIndex = lastIndex + 1;
+                }
+
+                // Cycle the same visual 100 times. A detached event must not
+                // change the buffer, and each reattached event must append once.
+                int cycleNotifications = 0;
+                EventHandler countCycle = (_, _) => cycleNotifications++;
+                model.TrendDataChanged += countCycle;
+                try
+                {
+                    for (int cycle = 0; cycle < 100; cycle++)
+                    {
+                        host.Content = null;
+                        Pump();
+                        if (view.IsLoaded)
+                            throw new InvalidOperationException("Monitor cycle failed to unload.");
+                        Publish(99999);
+                        Pump();
+                        if (model.CurrentTrend?[599].Value != nextIndex - 1)
+                            throw new InvalidOperationException("Detached cycle accepted data.");
+                        host.Content = view;
+                        host.UpdateLayout();
+                        Pump();
+                        if (!view.IsLoaded)
+                            throw new InvalidOperationException("Monitor cycle failed to reload.");
+                        Publish(nextIndex);
+                        Pump();
+                        AssertTrend(600, nextIndex - 599, nextIndex);
+                        nextIndex++;
+                    }
+                }
+                finally
+                {
+                    model.TrendDataChanged -= countCycle;
+                }
+                if (cycleNotifications != 100)
+                    throw new InvalidOperationException($"Expected 100 cycle notifications, got {cycleNotifications}.");
             }
             finally
             {
