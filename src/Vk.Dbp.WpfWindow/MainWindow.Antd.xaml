@@ -9,7 +9,7 @@
         preview:AntdPreviewScope.Mode="{DynamicResource Dbp.AntdPreview.ThemeMode}"
         prism:ViewModelLocator.AutoWireViewModel="True"
         Title="{Binding Title}" Height="820" Width="1380" MinWidth="1040" MinHeight="680"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen" PreviewKeyDown="WorkspacePreviewKeyDown">
     <antd:AntdWindow.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries><antd:AntdThemeResources /></ResourceDictionary.MergedDictionaries>
@@ -29,7 +29,8 @@
         <ContentControl x:Name="SidebarHost" prism:RegionManager.RegionName="HeaderRegion"
                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
         <GridSplitter x:Name="SidebarSplitter" Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch"
-                      ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="Transparent"/>
+                      ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="Transparent"
+                      DragCompleted="SidebarSplitter_DragCompleted" KeyUp="SidebarSplitter_KeyUp"/>
         <Border Grid.Column="2" Margin="8,8,10,10" Padding="4"
                 Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgContainer}}"
                 BorderBrush="{DynamicResource {x:Static core:AntdResourceKeys.BrushBorderSecondary}}"
@@ -53,7 +54,15 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Margin="0,0,4,0" Padding="2" BorderThickness="1"
+                                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                         CornerRadius="{DynamicResource {x:Static core:AntdResourceKeys.BorderRadiusMiddle}}">
+                                    <Border.ContextMenu>
+                                        <ContextMenu DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
+                                            <MenuItem Header="关闭标签" Command="{Binding Tag.CloseCommand}" CommandParameter="{Binding DataContext.Route}"/>
+                                            <MenuItem Header="关闭其他标签" Command="{Binding Tag.CloseOthersCommand}" CommandParameter="{Binding DataContext.Route}"/>
+                                            <MenuItem Header="关闭右侧标签" Command="{Binding Tag.CloseRightCommand}" CommandParameter="{Binding DataContext.Route}"/>
+                                        </ContextMenu>
+                                    </Border.ContextMenu>
                                     <Border.Style>
                                         <Style TargetType="Border">
                                             <Setter Property="BorderBrush" Value="{DynamicResource {x:Static core:AntdResourceKeys.BrushBorderSecondary}}"/>

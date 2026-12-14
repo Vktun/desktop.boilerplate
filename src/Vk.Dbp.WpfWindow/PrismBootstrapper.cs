@@ -98,8 +98,11 @@ namespace Dabp.WpfWindow
                     var userSession = Container.Resolve<IUserSession>();
 #if ANTD_PREVIEW
                     if (_shell is MainWindow workspaceShell)
+                    {
+                        workspaceShell.AttachSidebarSettings(Container.Resolve<IAppSettingsService>());
                         workspaceShell.AttachWorkspace(new WorkspaceTabsViewModel(navigationService,
                             Container.Resolve<IMenuPermissionFilter>(), userSession));
+                    }
 #endif
 
                     string initialView = userSession.IsLoggedIn

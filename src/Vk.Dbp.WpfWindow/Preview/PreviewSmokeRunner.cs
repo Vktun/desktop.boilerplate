@@ -119,7 +119,7 @@ internal static class PreviewSmokeRunner
     {
         var session = new UserSession();
         session.Login(1, "smoke-user", "Smoke", "", "");
-        session.SetPermissions(new System.Collections.Generic.List<string> { "DeviceManagementView" });
+        session.SetPermissions(new System.Collections.Generic.List<string> { "DeviceManagementView", "HistoryQueryView" });
         var navigation = new SmokeNavigation();
         var workspace = new WorkspaceTabsViewModel(navigation, new MenuPermissionFilter(session), session);
         shell.AttachWorkspace(workspace);
@@ -143,6 +143,25 @@ internal static class PreviewSmokeRunner
         navigation.Complete(true);
         if (workspace.Tabs.Count != 1 || workspace.ActiveRoute != ViewNames.Dashboard)
             throw new InvalidOperationException("Successful close did not select its neighbor.");
+
+        navigation.NavigateTo(ViewNames.DeviceManagementView);
+        navigation.Complete(true);
+        navigation.NavigateTo(ViewNames.HistoryQueryView);
+        navigation.Complete(true);
+        workspace.CloseOthersCommand.Execute(ViewNames.Dashboard);
+        navigation.Complete(false);
+        if (workspace.Tabs.Count != 3 || workspace.ActiveRoute != ViewNames.HistoryQueryView)
+            throw new InvalidOperationException("Cancelled bulk close changed its shortcuts.");
+        workspace.CloseRightCommand.Execute(ViewNames.Dashboard);
+        navigation.Complete(true);
+        if (workspace.Tabs.Count != 1 || workspace.ActiveRoute != ViewNames.Dashboard)
+            throw new InvalidOperationException("Successful bulk close did not keep pinned dashboard.");
+        navigation.NavigateTo(ViewNames.DeviceManagementView);
+        navigation.Complete(true);
+        if (!workspace.Cycle(false)) throw new InvalidOperationException("Workspace cycle was rejected.");
+        navigation.Complete(true);
+        if (workspace.ActiveRoute != ViewNames.Dashboard)
+            throw new InvalidOperationException("Workspace cycle did not wrap.");
         navigation.NavigateTo(ViewNames.DeviceManagementView);
         navigation.Complete(true);
         session.SetPermissions(new System.Collections.Generic.List<string>());
@@ -220,6 +239,18 @@ internal static class PreviewSmokeRunner
                         !ReferenceEquals(headerRegion, regions.Regions["HeaderRegion"]) ||
                         !ReferenceEquals(contentRegion, regions.Regions["ContentRegion"]))
                         throw new InvalidOperationException("Sidebar restore lost width or Region identity.");
+                    var layoutSettings = new MemorySettings();
+                    layoutSettings.SetValue("AntdSidebarLayout", "300|1");
+                    shell.AttachSidebarSettings(layoutSettings);
+                    shell.UpdateLayout();
+                    if (!shell.IsSidebarCollapsed || sidebar.ActualWidth > 1)
+                        throw new InvalidOperationException("Persisted collapsed layout not restored.");
+                    var toggle = (Vktun.Antd.Wpf.Button)shell.FindName("SidebarToggle");
+                    toggle.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, toggle));
+                    shell.UpdateLayout();
+                    if (shell.IsSidebarCollapsed || Math.Abs(sidebar.ActualWidth - 300) > 1 ||
+                        layoutSettings.GetValue("AntdSidebarLayout", "") != "300|0")
+                        throw new InvalidOperationException("Sidebar width/expanded preference not round-tripped.");
                     VerifyWorkspace(shell);
                     foreach (var density in new[] { DesktopAppearance.Comfortable, DesktopAppearance.Compact, DesktopAppearance.Touch })
                     {
@@ -287,7 +318,8 @@ internal static class PreviewSmokeRunner
                 throw new InvalidOperationException("Non-default appearance preference failed round-trip.");
             if (!Equals(app.Resources["Dbp.AntdPreview.ThemeMode"], restored.Appearance.Marker))
                 throw new InvalidOperationException("Restored appearance marker was not applied.");
-            writer.WriteLine("PASS: 4 workspace interaction and session cleanup cases.");
+            writer.WriteLine("PASS: 4 workspace interaction and session cleanup cases (including bulk close and cycling).");
+            writer.WriteLine("PASS: 4 sidebar preference restore and persistence cases.");
             writer.WriteLine("PASS: 12 live density changes and appearance persistence.");
             writer.WriteLine($"PASS: {(Views.Length + 1) * profiles.Length} layout cases; no database/engine startup; no HandyControl loaded.");
             return 0;
