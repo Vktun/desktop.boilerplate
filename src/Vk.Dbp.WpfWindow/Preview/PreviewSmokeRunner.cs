@@ -278,6 +278,24 @@ internal static class PreviewSmokeRunner
         string context = "initialization";
         try
         {
+            context = "Runtime security floor";
+            if (Environment.Version.Major != 10 || Environment.Version < new Version(10, 0, 13))
+                throw new InvalidOperationException("Unpatched .NET runtime: " + Environment.Version);
+
+            // Load only the assembly, not untrusted CMS payloads or a database.
+            // AssemblyVersion stays constant across servicing patches, so inspect
+            // the informational version of the assembly actually resolved.
+            var pkcs = System.Reflection.Assembly.Load("System.Security.Cryptography.Pkcs");
+            var info = (System.Reflection.AssemblyInformationalVersionAttribute?)
+                Attribute.GetCustomAttribute(pkcs, typeof(System.Reflection.AssemblyInformationalVersionAttribute));
+            var versionText = info?.InformationalVersion.Split('+')[0];
+            if (!Version.TryParse(versionText, out var pkcsVersion) ||
+                !((pkcsVersion.Major == 8 && pkcsVersion >= new Version(8, 0, 2)) ||
+                  (pkcsVersion.Major == 10 && pkcsVersion >= new Version(10, 0, 13))))
+                throw new InvalidOperationException("Unverified Pkcs assembly version: " + versionText);
+            writer.WriteLine($"PASS: Runtime security floor; .NET {Environment.Version}; Pkcs {versionText}; {pkcs.Location}");
+            writer.Flush();
+
             context = "Prism infrastructure initialization";
             new SmokeBootstrapper().Run();
             writer.WriteLine("PASS " + context);

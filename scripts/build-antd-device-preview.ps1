@@ -97,6 +97,10 @@ try {
             throw 'Preview smoke test exceeded 300 seconds.'
         }
         if (Test-Path $smokeLog) { Get-Content $smokeLog | Write-Host }
+        if ($RequirePatchedDependencies -and (!(Test-Path $smokeLog) -or
+            !(Select-String -Path $smokeLog -Pattern '^PASS: Runtime security floor;' -Quiet))) {
+            throw 'Preview smoke did not verify the loaded cryptography assembly.'
+        }
         if ($process.ExitCode -ne 0 -or !(Test-Path $smokeLog) -or !(Select-String -Path $smokeLog -Pattern '^PASS: 128 layout cases;' -Quiet)) {
             throw "Preview smoke failed (exit code $($process.ExitCode))."
         }
