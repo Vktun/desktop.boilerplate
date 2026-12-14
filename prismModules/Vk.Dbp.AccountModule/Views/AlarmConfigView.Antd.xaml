@@ -180,10 +180,10 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="阈值范围:" VerticalAlignment="Center"
                                        Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
-                            <hc:NumericUpDown Grid.Column="1" Value="{Binding EditingConfig.ThresholdMin}"
-                                              hc:InfoElement.Placeholder="最小值" Margin="0,0,10,0"/>
-                            <hc:NumericUpDown Grid.Column="2" Value="{Binding EditingConfig.ThresholdMax}"
-                                              hc:InfoElement.Placeholder="最大值"/>
+                            <antd:DecimalInput x:Name="ThresholdMinEditor" Precision="-1" Step="0.01" Grid.Column="1" Value="{Binding EditingConfig.ThresholdMin}"
+                                              Placeholder="最小值" Margin="0,0,10,0"/>
+                            <antd:DecimalInput x:Name="ThresholdMaxEditor" Precision="-1" Step="0.01" Grid.Column="2" Value="{Binding EditingConfig.ThresholdMax}"
+                                              Placeholder="最大值"/>
                         </Grid>
 
                         <Grid Margin="0,0,0,15">
@@ -281,6 +281,8 @@
                     <antd:Button.Style>
                         <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource {x:Type antd:Button}}">
                             <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasInputError, ElementName=ThresholdMinEditor}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+                            <DataTrigger Binding="{Binding HasInputError, ElementName=ThresholdMaxEditor}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
                             <DataTrigger Binding="{Binding Value, ElementName=AcknowledgeEditor}" Value="{x:Null}">
                                 <Setter Property="IsEnabled" Value="False"/>
                             </DataTrigger>

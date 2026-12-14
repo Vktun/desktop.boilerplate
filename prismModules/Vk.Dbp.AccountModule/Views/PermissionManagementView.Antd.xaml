@@ -22,6 +22,16 @@
     </UserControl.Resources>
     
     <Grid Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgLayout}}">
+        <Grid>
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsDialogOpen}" Value="True">
+                            <Setter Property="IsEnabled" Value="False"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -166,8 +176,10 @@
             
         </Grid>
 
-        <hc:Drawer IsOpen="{Binding IsDialogOpen}" Dock="Right" ShowMask="True" ShowMode="Push"
-                   MinWidth="400">
+        </Grid>
+        <antd:Drawer IsOpen="{Binding IsDialogOpen, Mode=TwoWay}" Placement="Right" Width="460"
+                     ShowMask="True" MaskClosable="False" Closable="False" Keyboard="False"
+                     Panel.ZIndex="10">
             <Border Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgContainer}}" Padding="20">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -277,6 +289,6 @@
                     </StackPanel>
                 </Grid>
             </Border>
-        </hc:Drawer>
+        </antd:Drawer>
     </Grid>
 </UserControl>

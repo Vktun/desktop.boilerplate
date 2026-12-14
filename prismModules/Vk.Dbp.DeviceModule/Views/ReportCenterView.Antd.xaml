@@ -51,7 +51,7 @@
                             <antd:Select ItemsSource="{Binding AlarmReport.ReportKinds}" SelectedItem="{Binding AlarmReport.SelectedReportKind}" Width="90" AllowClear="False" ShowSearch="False"/>
                             <TextBlock Text="日期:" VerticalAlignment="Center" Margin="16,0,6,0"
                                        Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}"/>
-                            <DatePicker Width="140" SelectedDate="{Binding AlarmReport.SelectedDate}"/>
+                            <antd:DatePicker AllowClear="False" Size="Small" Width="140" Value="{Binding AlarmReport.SelectedDate}"/>
                             <antd:Button Size="Small" Content="生成" Command="{Binding AlarmReport.QueryCommand}"
                                     Type="Primary" Margin="16,0,0,0"/>
                             <antd:Button Size="Small" Content="导出 Excel" Command="{Binding AlarmReport.ExportExcelCommand}"
@@ -111,18 +111,48 @@
                             <antd:Select ItemsSource="{Binding ShiftReport.ShiftPresets}" SelectedItem="{Binding ShiftReport.SelectedShift}" Width="90" AllowClear="False" ShowSearch="False"/>
                             <TextBlock Text="日期:" VerticalAlignment="Center" Margin="16,0,6,0"
                                        Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}"/>
-                            <DatePicker Width="140" SelectedDate="{Binding ShiftReport.ReferenceDate}"
+                            <antd:DatePicker AllowClear="False" Size="Small" Width="140" Value="{Binding ShiftReport.ReferenceDate}"
                                         IsEnabled="{Binding ShiftReport.IsPresetShift}"/>
-                            <hc:DateTimePicker SelectedDateTime="{Binding ShiftReport.CustomStart}" Width="170" Margin="10,0,0,0"
+                            <antd:DateTimePicker x:Name="ShiftStartEditor" AllowClear="False" Size="Small" Value="{Binding ShiftReport.CustomStart}" Width="285" Margin="10,0,0,0"
                                                IsEnabled="{Binding ShiftReport.IsCustomShift}"/>
                             <TextBlock Text="~" VerticalAlignment="Center" Margin="4,0"
                                        Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
-                            <hc:DateTimePicker SelectedDateTime="{Binding ShiftReport.CustomEnd}" Width="170"
+                            <antd:DateTimePicker x:Name="ShiftEndEditor" AllowClear="False" Size="Small" Value="{Binding ShiftReport.CustomEnd}" Width="285"
                                                IsEnabled="{Binding ShiftReport.IsCustomShift}"/>
                             <antd:Button Size="Small" Content="生成" Command="{Binding ShiftReport.QueryCommand}"
-                                    Type="Primary" Margin="16,0,0,0"/>
+                                    Type="Primary" Margin="16,0,0,0">
+                    <antd:Button.Style>
+                        <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource {x:Type antd:Button}}">
+                            <Style.Triggers>
+                            <MultiDataTrigger><MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding ShiftReport.IsCustomShift}" Value="True"/>
+                                <Condition Binding="{Binding HasInputError, ElementName=ShiftStartEditor}" Value="True"/>
+                            </MultiDataTrigger.Conditions><Setter Property="IsEnabled" Value="False"/></MultiDataTrigger>
+                            <MultiDataTrigger><MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding ShiftReport.IsCustomShift}" Value="True"/>
+                                <Condition Binding="{Binding HasInputError, ElementName=ShiftEndEditor}" Value="True"/>
+                            </MultiDataTrigger.Conditions><Setter Property="IsEnabled" Value="False"/></MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </antd:Button.Style>
+                </antd:Button>
                             <antd:Button Size="Small" Content="导出 Excel" Command="{Binding ShiftReport.ExportExcelCommand}"
-                                    Type="Default" Margin="8,0,0,0"/>
+                                    Type="Default" Margin="8,0,0,0">
+                    <antd:Button.Style>
+                        <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource {x:Type antd:Button}}">
+                            <Style.Triggers>
+                            <MultiDataTrigger><MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding ShiftReport.IsCustomShift}" Value="True"/>
+                                <Condition Binding="{Binding HasInputError, ElementName=ShiftStartEditor}" Value="True"/>
+                            </MultiDataTrigger.Conditions><Setter Property="IsEnabled" Value="False"/></MultiDataTrigger>
+                            <MultiDataTrigger><MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding ShiftReport.IsCustomShift}" Value="True"/>
+                                <Condition Binding="{Binding HasInputError, ElementName=ShiftEndEditor}" Value="True"/>
+                            </MultiDataTrigger.Conditions><Setter Property="IsEnabled" Value="False"/></MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </antd:Button.Style>
+                </antd:Button>
                             <hc:LoadingCircle Visibility="{Binding ShiftReport.IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}"
                                               Width="18" Height="18" Margin="10,0,0,0" VerticalAlignment="Center"/>
                         </WrapPanel>
@@ -155,10 +185,10 @@
                         <WrapPanel Orientation="Horizontal">
                             <TextBlock Text="开始:" VerticalAlignment="Center" Margin="0,0,6,0"
                                        Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}"/>
-                            <DatePicker Width="140" SelectedDate="{Binding AuditReport.StartDate}"/>
+                            <antd:DatePicker AllowClear="False" Size="Small" Width="140" Value="{Binding AuditReport.StartDate}"/>
                             <TextBlock Text="结束:" VerticalAlignment="Center" Margin="16,0,6,0"
                                        Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}"/>
-                            <DatePicker Width="140" SelectedDate="{Binding AuditReport.EndDate}"/>
+                            <antd:DatePicker AllowClear="False" Size="Small" Width="140" Value="{Binding AuditReport.EndDate}"/>
                             <TextBlock Text="操作类型:" VerticalAlignment="Center" Margin="16,0,6,0"
                                        Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}"/>
                             <antd:Select ItemsSource="{Binding AuditReport.ActionTypeOptions}" SelectedItem="{Binding AuditReport.SelectedActionType}" Width="110" AllowClear="False" ShowSearch="False"/>

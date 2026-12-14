@@ -68,17 +68,47 @@
                 <antd:Select ItemsSource="{Binding RangePresets}" SelectedItem="{Binding SelectedRangePreset}"
                           Width="100" AllowClear="False" ShowSearch="False"/>
 
-                <hc:DateTimePicker SelectedDateTime="{Binding CustomStart}" Width="170" Margin="10,0,0,0"
+                <antd:DateTimePicker x:Name="HistoryStartEditor" AllowClear="False" Size="Small" Value="{Binding CustomStart}" Width="285" Margin="10,0,0,0"
                                    IsEnabled="{Binding IsCustomRange}"/>
                 <TextBlock Text="~" VerticalAlignment="Center" Margin="4,0"
                            Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
-                <hc:DateTimePicker SelectedDateTime="{Binding CustomEnd}" Width="170"
+                <antd:DateTimePicker x:Name="HistoryEndEditor" AllowClear="False" Size="Small" Value="{Binding CustomEnd}" Width="285"
                                    IsEnabled="{Binding IsCustomRange}"/>
 
                 <antd:Button Size="Small" Content="查询" Command="{Binding QueryCommand}"
-                        Type="Primary" Margin="16,0,0,0"/>
+                        Type="Primary" Margin="16,0,0,0">
+                    <antd:Button.Style>
+                        <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource {x:Type antd:Button}}">
+                            <Style.Triggers>
+                            <MultiDataTrigger><MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsCustomRange}" Value="True"/>
+                                <Condition Binding="{Binding HasInputError, ElementName=HistoryStartEditor}" Value="True"/>
+                            </MultiDataTrigger.Conditions><Setter Property="IsEnabled" Value="False"/></MultiDataTrigger>
+                            <MultiDataTrigger><MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsCustomRange}" Value="True"/>
+                                <Condition Binding="{Binding HasInputError, ElementName=HistoryEndEditor}" Value="True"/>
+                            </MultiDataTrigger.Conditions><Setter Property="IsEnabled" Value="False"/></MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </antd:Button.Style>
+                </antd:Button>
                 <antd:Button Size="Small" Content="导出 Excel" Command="{Binding ExportCommand}"
-                        Type="Default" Margin="8,0,0,0"/>
+                        Type="Default" Margin="8,0,0,0">
+                    <antd:Button.Style>
+                        <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource {x:Type antd:Button}}">
+                            <Style.Triggers>
+                            <MultiDataTrigger><MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsCustomRange}" Value="True"/>
+                                <Condition Binding="{Binding HasInputError, ElementName=HistoryStartEditor}" Value="True"/>
+                            </MultiDataTrigger.Conditions><Setter Property="IsEnabled" Value="False"/></MultiDataTrigger>
+                            <MultiDataTrigger><MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsCustomRange}" Value="True"/>
+                                <Condition Binding="{Binding HasInputError, ElementName=HistoryEndEditor}" Value="True"/>
+                            </MultiDataTrigger.Conditions><Setter Property="IsEnabled" Value="False"/></MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </antd:Button.Style>
+                </antd:Button>
                 <hc:LoadingCircle Visibility="{Binding IsQuerying, Converter={StaticResource BooleanToVisibilityConverter}}"
                                   Width="18" Height="18" Margin="10,0,0,0" VerticalAlignment="Center"/>
             </WrapPanel>

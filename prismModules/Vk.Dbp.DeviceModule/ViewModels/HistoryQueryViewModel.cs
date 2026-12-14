@@ -77,7 +77,9 @@ public class HistoryQueryViewModel : BindableBase, INavigationAware
         QueryCommand = new DelegateCommand(async () => await QueryAsync(), () => CanQuery)
             .ObservesProperty(() => SelectedDevice)
             .ObservesProperty(() => SelectedPoint)
-            .ObservesProperty(() => SelectedRangePreset);
+            .ObservesProperty(() => SelectedRangePreset)
+            .ObservesProperty(() => CustomStart)
+            .ObservesProperty(() => CustomEnd);
         ExportCommand = new DelegateCommand(async () => await ExportAsync(), () => HasResult)
             .ObservesProperty(() => HasResult);
     }
@@ -345,6 +347,7 @@ public class HistoryQueryViewModel : BindableBase, INavigationAware
             lock (this)
             {
                 CurrentSamples = samples;
+                RaisePropertyChanged(nameof(CurrentSamples));
                 HasResult = samples.Count > 0;
                 UpdateStatistics(samples);
             }
