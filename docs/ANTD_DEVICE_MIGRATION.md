@@ -191,3 +191,8 @@ PrismNavigationService previously raised NavigationCompleted(success=true) immed
 ### Phase 19 follow-up — navigation selection and sidebar layout
 
 The 8a0bf7c baseline passed both checks: 232/232 unit tests, 50.53% line coverage, no-HandyControl strict publish, 128 layout/theme-token cases and 12 live density changes/persistence. HeaderViewModel now listens to successful navigation completion, clears non-menu or no-longer-permitted routes, and removes its subscription on disposal. Eleven existing navigation buttons highlight only the active successful route using theme-aware primary styling. The original commands, permission visibility bindings and region names are unchanged. The opt-in shell adds a keyboard-accessible collapse/expand control outside HeaderRegion; hiding the rail retains its region instance and restores its previous in-session width. The smoke runner verifies width restoration and both region identities in all four themes. Width is not persisted across restarts. No tab cache or permission policy changes. The new navigation and layout changes still require CI and authenticated interaction acceptance.
+
+
+### Phase 19 Prism 9 compatibility correction
+
+The a986264 CI failed because Prism 9.0.537 NavigationResult exposes Success/Exception, not the older Result/Error properties. Verified against the exact upstream release commit 38c6006. The service now calls the actual IRegionManager four-argument interface method with INavigationParameters (empty by default); tests mock that interface method rather than a convenience extension. Added callback exception and parameter preservation coverage. Both the repaired CI and the sidebar smoke cases remain to be verified.

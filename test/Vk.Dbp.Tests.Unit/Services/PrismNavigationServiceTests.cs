@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Dabp.WpfWindow.Services;
 using Moq;
+using Prism.Navigation;
 using Prism.Navigation.Regions;
 using Vk.Dbp.Contracts.Constants;
 using Vk.Dbp.Contracts.Services;
@@ -20,8 +21,8 @@ public sealed class PrismNavigationServiceTests
         Action<NavigationResult>? completion = null;
         Uri? requestedTarget = null;
         manager.Setup(m => m.RequestNavigate(RegionNames.ContentRegion,
-                It.IsAny<Uri>(), It.IsAny<Action<NavigationResult>>()))
-            .Callback<string, Uri, Action<NavigationResult>>((_, target, callback) =>
+                It.IsAny<Uri>(), It.IsAny<Action<NavigationResult>>(), It.IsAny<INavigationParameters>()))
+            .Callback<string, Uri, Action<NavigationResult>, INavigationParameters>((_, target, callback, _) =>
             {
                 requestedTarget = target;
                 completion = callback;
@@ -47,11 +48,32 @@ public sealed class PrismNavigationServiceTests
     }
 
     [Fact]
+    public void NavigateTo_ReportsCallbackExceptionAndPreservesParameters()
+    {
+        var manager = new Mock<IRegionManager>();
+        var parameters = new NavigationParameters { { "sample", 42 } };
+        manager.Setup(m => m.RequestNavigate(RegionNames.ContentRegion,
+                It.IsAny<Uri>(), It.IsAny<Action<NavigationResult>>(), parameters))
+            .Callback<string, Uri, Action<NavigationResult>, INavigationParameters>((_, uri, callback, _) =>
+                callback(new NavigationResult(new NavigationContext(null!, uri), new InvalidOperationException("Target failed"))));
+        var service = new PrismNavigationService(manager.Object);
+        NavigationEventArgs? actual = null;
+        service.NavigationCompleted += (_, args) => actual = args;
+
+        service.NavigateTo("Dashboard", parameters);
+
+        Assert.NotNull(actual);
+        Assert.False(actual!.Success);
+        Assert.Equal("Target failed", actual.ErrorMessage);
+        Assert.Same(parameters, actual.Parameters);
+    }
+
+    [Fact]
     public void NavigateTo_SynchronousFailure_ReportsFailureAndPreservesException()
     {
         var manager = new Mock<IRegionManager>();
         manager.Setup(m => m.RequestNavigate(RegionNames.ContentRegion,
-                It.IsAny<Uri>(), It.IsAny<Action<NavigationResult>>()))
+                It.IsAny<Uri>(), It.IsAny<Action<NavigationResult>>(), It.IsAny<INavigationParameters>()))
             .Throws(new InvalidOperationException("Region unavailable"));
 
         var service = new PrismNavigationService(manager.Object);

@@ -1,4 +1,5 @@
 ﻿using System;
+using Prism.Navigation;
 using Prism.Navigation.Regions;
 using Vk.Dbp.Contracts.Services;
 using Vk.Dbp.Contracts.Constants;
@@ -38,16 +39,10 @@ public class PrismNavigationService : INavigationService
         try
         {
             var target = new Uri(viewName, UriKind.RelativeOrAbsolute);
-            if (parameters is NavigationParameters navigationParameters)
-            {
-                _regionManager.RequestNavigate(RegionNames.ContentRegion, target,
-                    result => Complete(result.Result == true, result.Error?.Message), navigationParameters);
-            }
-            else
-            {
-                _regionManager.RequestNavigate(RegionNames.ContentRegion, target,
-                    result => Complete(result.Result == true, result.Error?.Message));
-            }
+            // Use the Prism 9 interface overload, not the convenience extension.
+            _regionManager.RequestNavigate(RegionNames.ContentRegion, target,
+                result => Complete(result.Success, result.Exception?.Message),
+                parameters as INavigationParameters ?? new NavigationParameters());
         }
         catch (InvalidOperationException ex)
         {
