@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory)][string]$PackageDirectory,
     [switch]$RequireNoHandyControl,
-    [switch]$RequirePatchedDependencies
+    [switch]$RequirePatchedDependencies,
+    [string]$EvidenceDirectory
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -101,6 +102,9 @@ try {
             !(Select-String -Path $smokeLog -Pattern '^PASS: Runtime security floor;' -Quiet))) {
             throw 'Preview smoke did not verify the loaded cryptography assembly.'
         }
+        if (!(Test-Path $smokeLog) -or !(Select-String -Path $smokeLog -Pattern '^PASS: 8 chart rendering cases;' -Quiet)) {
+            throw 'Preview smoke did not verify populated and cleared trend renders.'
+        }
         if ($process.ExitCode -ne 0 -or !(Test-Path $smokeLog) -or !(Select-String -Path $smokeLog -Pattern '^PASS: 128 layout cases;' -Quiet)) {
             throw "Preview smoke failed (exit code $($process.ExitCode))."
         }
@@ -111,4 +115,16 @@ try {
 } catch {
     Write-Warning "Build failed; diagnostic files and package cache retained at $temp."
     throw
+} finally {
+    if (![string]::IsNullOrWhiteSpace($EvidenceDirectory)) {
+        New-Item -ItemType Directory -Force -Path $EvidenceDirectory | Out-Null
+        $report = Join-Path $temp 'preview-smoke.txt'
+        if (Test-Path -LiteralPath $report) {
+            Copy-Item -LiteralPath $report -Destination $EvidenceDirectory
+        }
+        $charts = Join-Path $temp 'charts'
+        if (Test-Path -LiteralPath $charts) {
+            Copy-Item -LiteralPath $charts -Destination $EvidenceDirectory -Recurse -Force
+        }
+    }
 }

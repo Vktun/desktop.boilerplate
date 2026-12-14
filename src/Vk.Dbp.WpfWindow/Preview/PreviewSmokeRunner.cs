@@ -271,13 +271,99 @@ internal static class PreviewSmokeRunner
             throw new InvalidOperationException("Appearance token mismatch: " + appearance.Marker);
     }
 
+    // Exercise the plotting backend used by the actual monitoring/history
+    // controls. PNGs are offscreen plot renders, not desktop screenshots.
+    private static void VerifyTrendRendering(FrameworkElement view, string profile, string evidenceDirectory)
+    {
+        var control = view.FindName("TrendPlot") as ScottPlot.WPF.WpfPlot
+            ?? throw new InvalidOperationException("Missing real TrendPlot control.");
+        if (control.ActualWidth <= 0 || control.ActualHeight <= 0)
+            throw new InvalidOperationException("TrendPlot did not receive a finite layout.");
+
+        const int count = 2000;
+        var start = new DateTime(2026, 1, 1, 8, 0, 0);
+        var xs = Enumerable.Range(0, count).Select(i => start.AddSeconds(i).ToOADate()).ToArray();
+        var ys = Enumerable.Range(0, count).Select(i => i % 97 == 0
+            ? double.NaN : 42 + 6 * Math.Sin(i / 60d)).ToArray();
+        var plot = control.Plot;
+        string stem = Path.Combine(evidenceDirectory, profile + "-" + view.GetType().Name);
+
+        void Refresh()
+        {
+            control.Refresh();
+            control.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+        }
+
+        void Draw(double[] values)
+        {
+            plot.Clear();
+            var scatter = plot.Add.Scatter(xs, values);
+            // Distinct synthetic test color makes the raster assertion independent
+            // of axes/grid/text. No production series styles are changed.
+            scatter.Color = ScottPlot.Colors.Magenta;
+            scatter.LineWidth = 3;
+            scatter.MarkerSize = 0;
+            plot.Axes.DateTimeTicksBottom();
+            plot.Axes.AutoScale();
+            Refresh();
+        }
+
+        static int CountCurvePixels(string path)
+        {
+            using var stream = File.OpenRead(path);
+            var decoder = System.Windows.Media.Imaging.BitmapDecoder.Create(stream,
+                System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,
+                System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+            var bitmap = new System.Windows.Media.Imaging.FormatConvertedBitmap(
+                decoder.Frames[0], System.Windows.Media.PixelFormats.Bgra32, null, 0);
+            if (bitmap.PixelWidth != 640 || bitmap.PixelHeight != 360)
+                throw new InvalidOperationException("Unexpected rendered image size.");
+            var pixels = new byte[bitmap.PixelWidth * bitmap.PixelHeight * 4];
+            bitmap.CopyPixels(pixels, bitmap.PixelWidth * 4, 0);
+            int colored = 0;
+            for (int i = 0; i < pixels.Length; i += 4)
+                if (pixels[i] > 180 && pixels[i + 1] < 100 && pixels[i + 2] > 180) colored++;
+            return colored;
+        }
+
+        try
+        {
+            Draw(ys);
+            string populated = stem + "-2000.png";
+            plot.SavePng(populated, 640, 360);
+            if (CountCurvePixels(populated) < 100)
+                throw new InvalidOperationException("Synthetic trend curve was not rasterized.");
+
+            plot.Clear();
+            Refresh();
+            string cleared = stem + "-cleared.png";
+            plot.SavePng(cleared, 640, 360);
+            if (CountCurvePixels(cleared) != 0)
+                throw new InvalidOperationException("Old synthetic curve survived Clear.");
+
+            Draw(ys.Select(y => double.IsNaN(y) ? y : y + 10).ToArray());
+            string updated = stem + "-updated.png";
+            plot.SavePng(updated, 640, 360);
+            if (CountCurvePixels(updated) < 100)
+                throw new InvalidOperationException("Replacement trend curve was not rasterized.");
+        }
+        finally
+        {
+            plot.Clear();
+            Refresh();
+        }
+    }
+
     internal static int Run(string reportPath)
     {
         using var writer = new StreamWriter(reportPath, append: false);
         var app = Application.Current;
         string context = "initialization";
+        int plotCases = 0;
         try
         {
+            var evidenceDirectory = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(reportPath))!, "charts");
+            Directory.CreateDirectory(evidenceDirectory);
             context = "Runtime security floor";
             if (Environment.Version.Major != 10 || Environment.Version < new Version(10, 0, 13))
                 throw new InvalidOperationException("Unpatched .NET runtime: " + Environment.Version);
@@ -398,6 +484,13 @@ internal static class PreviewSmokeRunner
                         VerifyAppearance(view, expectedAppearance);
                         if (view is Dabp.WpfWindow.Layout.HeaderView headerView)
                             VerifyDynamicNavigation(headerView);
+                        if (view is Vk.Dbp.DeviceModule.Views.DeviceMonitorView or Vk.Dbp.DeviceModule.Views.HistoryQueryView)
+                        {
+                            VerifyTrendRendering(view, mode, evidenceDirectory);
+                            plotCases++;
+                            writer.WriteLine("PASS plot: " + context);
+                            writer.Flush();
+                        }
                     }
                     finally
                     {
@@ -427,6 +520,9 @@ internal static class PreviewSmokeRunner
             writer.WriteLine("PASS: 4 sidebar preference restore and persistence cases.");
             writer.WriteLine("PASS: 4 dynamic navigation template, search and permission cases.");
             writer.WriteLine("PASS: 12 live density changes and appearance persistence.");
+            if (plotCases != 8)
+                throw new InvalidOperationException("Expected eight populated/clear/redraw chart cases.");
+            writer.WriteLine($"PASS: {plotCases} chart rendering cases; 2000 points, NaN gaps, clear and redraw; offscreen PNG evidence.");
             writer.WriteLine($"PASS: {(Views.Length + 1) * profiles.Length} layout cases; no database/engine startup; no HandyControl loaded.");
             return 0;
         }

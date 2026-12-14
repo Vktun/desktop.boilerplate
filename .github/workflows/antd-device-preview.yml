@@ -55,4 +55,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build actual host with migrated views
         shell: pwsh
-        run: ./scripts/build-antd-device-preview.ps1 -PackageDirectory (Join-Path $env:RUNNER_TEMP 'antd-device-feed') -RequireNoHandyControl -RequirePatchedDependencies
+        run: ./scripts/build-antd-device-preview.ps1 -PackageDirectory (Join-Path $env:RUNNER_TEMP 'antd-device-feed') -RequireNoHandyControl -RequirePatchedDependencies -EvidenceDirectory (Join-Path $env:RUNNER_TEMP 'dbp-preview-evidence')
+      - name: Upload offline chart and smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: dbp-preview-chart-evidence
+          path: ${{ runner.temp }}/dbp-preview-evidence/
+          if-no-files-found: warn
+          retention-days: 14
