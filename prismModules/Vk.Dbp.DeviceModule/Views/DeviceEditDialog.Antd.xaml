@@ -2,7 +2,6 @@
     x:Class="Vk.Dbp.DeviceModule.Views.DeviceEditDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:prism="http://prismlibrary.com/"
     xmlns:antd="clr-namespace:Vktun.Antd.Wpf;assembly=Vktun.Antd.Wpf"
     xmlns:core="clr-namespace:Vktun.Antd;assembly=Vktun.Antd.Core"
@@ -75,8 +74,8 @@
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Text="连接配置:" VerticalAlignment="Top" Margin="0,6,0,0"
                        Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}"/>
-            <hc:TextBox Grid.Column="1" Text="{Binding Model.ConnectionConfig, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                        hc:InfoElement.Placeholder="{Binding ConnectionConfigPlaceholder}"
+            <antd:TextArea Grid.Column="1" Text="{Binding Model.ConnectionConfig, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                        Placeholder="{Binding ConnectionConfigPlaceholder}"
                         AcceptsReturn="True"
                         TextWrapping="Wrap"
                         Height="90"
@@ -91,10 +90,10 @@
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Text="描述:" VerticalAlignment="Top" Margin="0,6,0,0"
                        Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}"/>
-            <hc:TextBox Grid.Column="1" Text="{Binding Model.Description, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                        hc:InfoElement.Placeholder="选填"
+            <antd:TextArea Grid.Column="1" Text="{Binding Model.Description, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                        Placeholder="选填"
                         TextWrapping="Wrap"
-                        Height="56"
+                        Height="72"
                         VerticalScrollBarVisibility="Auto"
                         VerticalContentAlignment="Top"/>
         </Grid>

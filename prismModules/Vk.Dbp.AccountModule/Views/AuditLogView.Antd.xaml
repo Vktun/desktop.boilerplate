@@ -79,7 +79,7 @@
                 CornerRadius="{DynamicResource {x:Static core:AntdResourceKeys.BorderRadiusMiddle}}">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Top" Text="日志详情" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                <TextBox Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}" Text="{Binding DetailsText, Mode=OneWay}"
+                <antd:TextArea Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}" Text="{Binding DetailsText, Mode=OneWay}"
                      IsReadOnly="True"
                      TextWrapping="Wrap"
                      VerticalScrollBarVisibility="Auto"

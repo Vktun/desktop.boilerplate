@@ -4,7 +4,6 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:Vk.Dbp.AccountModule.Views"
-             xmlns:hc="https://handyorg.github.io/handycontrol"
              xmlns:prism="http://prismlibrary.com/"
     xmlns:antd="clr-namespace:Vktun.Antd.Wpf;assembly=Vktun.Antd.Wpf"
     xmlns:core="clr-namespace:Vktun.Antd;assembly=Vktun.Antd.Core"
@@ -161,8 +160,8 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="描述:" VerticalAlignment="Center"
                                        Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
-                            <hc:TextBox Grid.Column="1" Text="{Binding EditingConfig.Description}"
-                                        hc:InfoElement.Placeholder="告警描述信息" AcceptsReturn="True" Height="60"
+                            <antd:TextArea Grid.Column="1" Text="{Binding EditingConfig.Description}"
+                                        Placeholder="告警描述信息" AcceptsReturn="True" Height="72"
                                         TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
                         </Grid>
 

@@ -31,6 +31,7 @@
   <ItemGroup Condition="'$(UseAntdPreview)' != 'true'">
     <Page Remove="Views/UserManagementView.Antd.xaml;Views/RoleManagementView.Antd.xaml;Views/OrganizationManagementView.Antd.xaml;Views/AuditLogView.Antd.xaml;Views/SystemSettingsView.Antd.xaml;Views/AlarmConfigView.Antd.xaml;Views/PermissionManagementView.Antd.xaml;Views/PermissionAssignDialog.Antd.xaml;Views/UserEditDialog.Antd.xaml;Views/RoleEditDialog.Antd.xaml;Views/LoginView.Antd.xaml;Views/ChangePasswordView.Antd.xaml;Views/AdminSettingView.Antd.xaml" />
     <Compile Remove="Preview/AntdPreviewScope.cs" />
+    <Page Remove="Themes/AntdNativePassword.xaml" />
   </ItemGroup>
 
   <ItemGroup>

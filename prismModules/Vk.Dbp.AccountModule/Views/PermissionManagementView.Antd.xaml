@@ -8,7 +8,6 @@
     preview:AntdPreviewScope.Enabled="True"
     preview:AntdPreviewScope.Mode="{DynamicResource Dbp.AntdPreview.ThemeMode}"
     xmlns:prism="http://prismlibrary.com/"
-    xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:models="clr-namespace:Vk.Dbp.AccountModule.Models"
     prism:ViewModelLocator.AutoWireViewModel="True">
     <UserControl.Resources>
@@ -240,7 +239,7 @@
 
                             <TextBlock Grid.Row="4" Grid.Column="0" Text="描述" 
                                        Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}" VerticalAlignment="Top" Margin="0,8,0,10"/>
-                            <TextBox Grid.Row="4" Grid.Column="1" 
+                            <antd:TextArea Grid.Row="4" Grid.Column="1" 
                                      Text="{Binding EditingPermission.Description, UpdateSourceTrigger=PropertyChanged}"
                                      Padding="10,8" Margin="0,0,0,10" Height="80" TextWrapping="Wrap"
                                      AcceptsReturn="True" VerticalScrollBarVisibility="Auto"

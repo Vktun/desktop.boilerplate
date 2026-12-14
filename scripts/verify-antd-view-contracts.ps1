@@ -125,3 +125,36 @@ foreach ($view in @('AppAlarmView','AppNotificationView','LockScreenWindow')) {
     }
     Write-Host "$($view): host binding contract preserved."
 }
+
+# Preview XAML must not reference a HandyControl type or a HandyControl resource dictionary.
+# Unused namespace declarations are harmless; check actual XML nodes, attributes and resource URIs.
+$previewFiles = @(Get-ChildItem (Join-Path $root 'prismModules'), (Join-Path $root 'src/Vk.Dbp.WpfWindow') -Recurse -Filter '*.Antd.xaml' -File)
+$violations = @()
+foreach ($file in $previewFiles) {
+    [xml]$xml = Get-Content $file.FullName -Raw
+    $violations += @($xml.SelectNodes('//* | //@*') | Where-Object {
+        $_.NamespaceURI -match 'handyorg\.github\.io/handycontrol|clr-namespace:HandyControl' -or
+        ($_.LocalName -eq 'Source' -and $_.Value -match 'HandyControl;component')
+    } | ForEach-Object { "$($file.Name): $($_.Name)" })
+}
+if ($violations.Count -gt 0) {
+    $violations | Write-Host
+    throw 'HandyControl controls/resources reintroduced into preview XAML.'
+}
+Write-Host "$($previewFiles.Count) preview XAML files contain no direct HandyControl control/resource references."
+
+# Native password controls must keep their original types, names and command/event references.
+foreach ($view in @('LoginView','ChangePasswordView','UserEditDialog')) {
+    $path = Join-Path $root "prismModules/Vk.Dbp.AccountModule/Views/$view.Antd.xaml"
+    [xml]$preview = Get-Content $path -Raw
+    $passwords = @($preview.SelectNodes("//*[local-name()='PasswordBox']"))
+    if ($passwords.Count -eq 0) { throw "$view native password input missing." }
+    foreach ($password in $passwords) {
+        if ($password.NamespaceURI -ne 'http://schemas.microsoft.com/winfx/2006/xaml/presentation') {
+            throw "$view password type changed."
+        }
+    }
+    if ($preview.SelectNodes("//*[local-name()='PasswordInput']").Count -gt 0) {
+        throw "$view must not expose a wrapper password dependency property."
+    }
+}

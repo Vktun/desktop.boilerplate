@@ -7,11 +7,12 @@
     xmlns:preview="clr-namespace:Vk.Dbp.AccountModule.Preview"
     preview:AntdPreviewScope.Enabled="True"
     preview:AntdPreviewScope.Mode="{DynamicResource Dbp.AntdPreview.ThemeMode}"
-    xmlns:hc="https://handyorg.github.io/handycontrol"
     Width="450">
     <UserControl.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries><antd:AntdThemeResources /></ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary.MergedDictionaries><antd:AntdThemeResources />
+                <ResourceDictionary Source="pack://application:,,,/Vk.Dbp.AccountModule;component/Themes/AntdNativePassword.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
 
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
         </ResourceDictionary>
@@ -73,17 +74,16 @@
                 <TextBlock Grid.Row="4" Grid.Column="0" Text="密码" 
                            Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}" VerticalAlignment="Center" Margin="0,0,0,10"
                            Visibility="{Binding IsNewUser, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                <PasswordBox Grid.Row="4" Grid.Column="1" x:Name="PasswordBox"
-                             Padding="10,8" Margin="0,0,0,10"
+                <PasswordBox Style="{StaticResource Dbp.Antd.NativePasswordBox}" Grid.Row="4" Grid.Column="1" x:Name="PasswordBox" Margin="0,0,0,10"
                              Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgContainer}}"
                              BorderBrush="{DynamicResource {x:Static core:AntdResourceKeys.BrushBorderSecondary}}"
                              Visibility="{Binding IsNewUser, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
                 <TextBlock Grid.Row="5" Grid.Column="0" Text="备注" 
                            Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}" VerticalAlignment="Top" Margin="0,8,0,10"/>
-                <TextBox Grid.Row="5" Grid.Column="1" 
+                <antd:TextArea Grid.Row="5" Grid.Column="1" 
                          Text="{Binding EditUser.Remarks, UpdateSourceTrigger=PropertyChanged}"
-                         Padding="10,8" Margin="0,0,0,10" Height="60" TextWrapping="Wrap"
+                         Padding="10,8" Margin="0,0,0,10" Height="72" TextWrapping="Wrap"
                          AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
                          Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgContainer}}"
                          Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}"

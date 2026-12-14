@@ -7,7 +7,6 @@
     xmlns:preview="clr-namespace:Vk.Dbp.AccountModule.Preview"
     preview:AntdPreviewScope.Enabled="True"
     preview:AntdPreviewScope.Mode="{DynamicResource Dbp.AntdPreview.ThemeMode}"
-    xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:prism="http://prismlibrary.com/"
     prism:ViewModelLocator.AutoWireViewModel="True"
     Title="{Binding DialogTitle}"
@@ -70,11 +69,11 @@
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Text="备注:" VerticalAlignment="Top"
                        Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}"/>
-            <hc:TextBox Grid.Column="1" Text="{Binding Role.Remarks, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                        hc:InfoElement.Placeholder="请输入备注信息"
+            <antd:TextArea Grid.Column="1" Text="{Binding Role.Remarks, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                        Placeholder="请输入备注信息"
                         AcceptsReturn="True"
                         TextWrapping="Wrap"
-                        Height="60"
+                        Height="72"
                         VerticalScrollBarVisibility="Auto"/>
         </Grid>
 

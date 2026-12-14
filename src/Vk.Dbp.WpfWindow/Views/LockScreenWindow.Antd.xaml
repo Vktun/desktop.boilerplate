@@ -17,7 +17,9 @@
         WindowState="Maximized" ShowInTaskbar="False">
     <Window.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries><antd:AntdThemeResources /></ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary.MergedDictionaries><antd:AntdThemeResources />
+                <ResourceDictionary Source="pack://application:,,,/Vk.Dbp.AccountModule;component/Themes/AntdNativePassword.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
         <converters:InverseBooleanToVisibilityConverter x:Key="BooleanToInverseVisibilityConverter"/>
         <converters:InverseBooleanConverter x:Key="BooleanToInverseConverter"/>
@@ -67,12 +69,10 @@
                 <!-- 密码输入框 -->
                 <TextBlock Grid.Row="2" Text="输入密码解锁" Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}"
                            HorizontalAlignment="Center" Margin="0,0,0,10"/>
-                <PasswordBox x:Name="PasswordBox" Grid.Row="3"
-                             Padding="12,10" Width="300" HorizontalAlignment="Center"
+                <PasswordBox Style="{StaticResource Dbp.Antd.NativePasswordBox}" x:Name="PasswordBox" Grid.Row="3" Width="300" HorizontalAlignment="Center"
                              Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgContainer}}"
                              Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}"
                              BorderBrush="{DynamicResource {x:Static core:AntdResourceKeys.BrushBorderSecondary}}"
-                             BorderThickness="1" FontSize="14"
                              KeyDown="OnPasswordKeyDown" PasswordChanged="OnPasswordChanged"/>
 
                 <!-- 解锁按钮 -->

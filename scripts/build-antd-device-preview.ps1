@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$PackageDirectory)
+param([Parameter(Mandatory)][string]$PackageDirectory, [switch]$RequireNoHandyControl)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $feed = (Resolve-Path -LiteralPath $PackageDirectory).Path
@@ -31,6 +31,16 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Opt-in host restore failed.' }
     & dotnet build $hostProject -c Release --no-restore -p:UseAntdPreview=true
     if ($LASTEXITCODE -ne 0) { throw 'Opt-in host build failed.' }
+    # Inspect the resolved host dependency graph rather than counting source strings.
+    $assetsPath = Join-Path (Split-Path -Parent $hostProject) 'obj/project.assets.json'
+    $assets = Get-Content -LiteralPath $assetsPath -Raw | ConvertFrom-Json
+    $handyPackages = @($assets.libraries.PSObject.Properties.Name | Where-Object { $_ -match '^HandyControl(?:[./]|$)' })
+    if ($handyPackages.Count -gt 0) {
+        Write-Warning ("Preview still resolves compatibility packages: " + ($handyPackages -join ', '))
+        if ($RequireNoHandyControl) { throw 'Strict preview dependency gate: HandyControl remains in the restore graph.' }
+    } else {
+        Write-Host 'Strict preview dependency graph is free of HandyControl packages.'
+    }
     # Preserve restore/build assets until a developer chooses to clean them.
     # The isolated package cache is needed by a subsequent --no-restore build.
     Write-Host "Opt-in host built. Temporary package cache: $temp"
