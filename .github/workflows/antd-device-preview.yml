@@ -26,7 +26,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: Vktun/vktun.antd
-          ref: e7c0d6d29461746ec1f2abc57e684ff8b373a6d2
+          ref: a6184a3280d25b6c30c897479c9cddc153cccccc
           path: .antd-upstream
           persist-credentials: false
       - uses: actions/setup-dotnet@v5
