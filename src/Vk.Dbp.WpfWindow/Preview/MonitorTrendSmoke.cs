@@ -21,19 +21,20 @@ internal static class MonitorTrendSmoke
     {
         var chart = (WpfPlot)view.FindName("TrendPlot");
         var bus = new EventAggregator();
-        using var model = new DeviceMonitorViewModel(new Realtime(), new Catalog(), new Runtime(), bus);
+        var runtime = new Runtime();
+        using var model = new DeviceMonitorViewModel(new Realtime(), new Catalog(), runtime, bus);
         var original = view.DataContext;
         var start = new DateTime(2026, 1, 1);
         void Pump() => view.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
-        void Publish(int index)
+        void Publish(int index, string device = "SIM-SMOKE", DataQuality quality = DataQuality.Good)
         {
             bus.GetEvent<PointValuesChangedEvent>().Publish(new PointValuesBatchPayload
             {
-                DeviceCode = "SIM-SMOKE",
+                DeviceCode = device,
                 Samples = new[] { new PointValueSnapshot
                 {
-                    PointId = 11, PointCode = "TEMP-SMOKE", DeviceCode = "SIM-SMOKE",
-                    Value = index, ValueText = index.ToString(), Quality = DataQuality.Good,
+                    PointId = 11, PointCode = "TEMP-SMOKE", DeviceCode = device,
+                    Value = index, ValueText = index.ToString(), Quality = quality,
                     Timestamp = start.AddSeconds(index)
                 } }
             });
@@ -63,6 +64,33 @@ internal static class MonitorTrendSmoke
             // Publish through the actual Prism UIThread subscription.
             for (int i = 0; i < 605; i++) Publish(i);
             Pump();
+            AssertTrend(600, 5, 604);
+            var displayBefore = model.SelectedPoint!.DisplayValue;
+            Publish(999, "OTHER-SIM");
+            Pump();
+            AssertTrend(600, 5, 604);
+            if (model.SelectedPoint.DisplayValue != displayBefore)
+                throw new InvalidOperationException("Foreign device updated the selected row.");
+            Publish(999, quality: DataQuality.Uncertain);
+            Pump();
+            AssertTrend(600, 5, 604);
+
+            void Status(DeviceRuntimeStatus previous, DeviceRuntimeStatus next)
+            {
+                runtime.Status = next;
+                bus.GetEvent<DeviceStatusChangedEvent>().Publish(new DeviceStatusPayload
+                {
+                    DeviceId = 1, DeviceCode = "SIM-SMOKE", OldStatus = previous,
+                    NewStatus = next, Message = "Offline smoke"
+                });
+                Pump();
+            }
+            Status(DeviceRuntimeStatus.Running, DeviceRuntimeStatus.Faulted);
+            if (model.Devices.Single().StatusText != "故障" || !model.EngineStatusText.Contains("故障 1"))
+                throw new InvalidOperationException("Monitor fault status not propagated.");
+            Status(DeviceRuntimeStatus.Faulted, DeviceRuntimeStatus.Running);
+            if (model.Devices.Single().StatusText != "运行中" || model.EngineStatusText.Contains("故障"))
+                throw new InvalidOperationException("Monitor recovery status not propagated.");
             AssertTrend(600, 5, 604);
             model.TogglePauseCommand.Execute();
             Publish(605);
@@ -157,9 +185,10 @@ internal static class MonitorTrendSmoke
         public Task StopAsync() => throw new NotSupportedException();
         public Task RestartDeviceAsync(int deviceId) => throw new NotSupportedException();
         public Task<CommandResult> ExecuteCommandAsync(int commandId) => throw new NotSupportedException();
-        public DeviceRuntimeStatus GetDeviceStatus(int deviceId) => DeviceRuntimeStatus.Running;
+        internal DeviceRuntimeStatus Status { get; set; } = DeviceRuntimeStatus.Running;
+        public DeviceRuntimeStatus GetDeviceStatus(int deviceId) => Status;
         public IReadOnlyDictionary<int, DeviceRuntimeStatus> GetAllDeviceStatuses() =>
-            new Dictionary<int, DeviceRuntimeStatus> { [1] = DeviceRuntimeStatus.Running };
+            new Dictionary<int, DeviceRuntimeStatus> { [1] = Status };
     }
 }
 #endif
