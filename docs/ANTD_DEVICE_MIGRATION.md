@@ -155,3 +155,8 @@ Previous split CI: 218/218 unit tests passed with 50.65% total line coverage (32
 Source inspection identified two missing local StaticResource converters in the original and Antd AlarmConfigView: StringToColorConverter now returns a frozen solid brush from a color name or hex value, falling back to gray on invalid input; IdToTitleConverter maps zero/new versus existing IDs. Both view versions explicitly register the converters. Six theory cases cover valid and invalid colors and title selection.
 
 DeviceMonitorView and HistoryQueryView subscribe only while loaded; detach clears the stored VM reference, and a later Loaded with the same DataContext resubscribes and redraws. Event callbacks marshal to the view dispatcher when necessary and recheck that the source VM is still attached. No采集、query or plotting calculations changed. Actual cached navigation and redraw behavior still require Windows acceptance. This phase does not introduce new theme profiles or tabs while the strict smoke run is pending.
+
+
+### Strict smoke infrastructure correction
+
+The phase-16 run proved the actual strict restore, build and clean publish were free of HandyControl. The first runtime smoke failed at MainWindow BAML because Prism RegionName requires the current container. The diagnostic now runs a framework-only PrismBootstrapper (no application registrations or modules, dummy view model factories) before loading any view. Each real shell gets a separate RegionManager, is shown, and must register both HeaderRegion and ContentRegion. The 64 layout cases remain required; no case is skipped or replaced by a mock shell. Phase-16 general CI passed 219/219 unit tests with 50.68% line coverage. These changes require a new Windows run.
