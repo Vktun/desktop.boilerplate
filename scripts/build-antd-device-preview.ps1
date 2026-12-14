@@ -53,6 +53,22 @@ try {
     } else {
         Write-Host 'Preview runtime manifest is free of HandyControl.'
     }
+    if ($RequireNoHandyControl) {
+        # A fresh framework-dependent deployment must not carry a stale legacy DLL.
+        $publishDir = Join-Path $temp 'strict-publish'
+        & dotnet publish $hostProject -c Release --no-build --no-restore --self-contained false -p:UseAntdPreview=true -o $publishDir
+        if ($LASTEXITCODE -ne 0) { throw 'Strict preview publish failed.' }
+        $legacyFiles = @(Get-ChildItem -LiteralPath $publishDir -Recurse -File |
+            Where-Object { $_.Name -match '^HandyControl(?:[.]|$)' })
+        if ($legacyFiles.Count -gt 0) {
+            $legacyFiles.FullName | Write-Host
+            throw 'Strict preview deployment contains HandyControl files.'
+        }
+        $publishedDeps = Get-Content -LiteralPath (Join-Path $publishDir 'Vk.Dbp.WpfWindow.deps.json') -Raw | ConvertFrom-Json
+        $publishedHandy = @($publishedDeps.libraries.PSObject.Properties.Name | Where-Object { $_ -match '^HandyControl(?:[./]|$)' })
+        if ($publishedHandy.Count -gt 0) { throw 'Strict preview published dependency manifest contains HandyControl.' }
+        Write-Host "Strict preview fresh deployment contains no HandyControl files or dependencies: $publishDir"
+    }
     # Preserve restore/build assets until a developer chooses to clean them.
     # The isolated package cache is needed by a subsequent --no-restore build.
     Write-Host "Opt-in host built. Temporary package cache: $temp"
