@@ -360,6 +360,7 @@ internal static class PreviewSmokeRunner
         var app = Application.Current;
         string context = "initialization";
         int plotCases = 0;
+        int historyBindingCases = 0;
         try
         {
             var evidenceDirectory = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(reportPath))!, "charts");
@@ -491,6 +492,13 @@ internal static class PreviewSmokeRunner
                             writer.WriteLine("PASS plot: " + context);
                             writer.Flush();
                         }
+                        if (view is Vk.Dbp.DeviceModule.Views.HistoryQueryView historyView)
+                        {
+                            HistoryTrendSmoke.Verify(historyView, mode, evidenceDirectory);
+                            historyBindingCases++;
+                            writer.WriteLine("PASS history binding: " + context);
+                            writer.Flush();
+                        }
                     }
                     finally
                     {
@@ -522,6 +530,9 @@ internal static class PreviewSmokeRunner
             writer.WriteLine("PASS: 12 live density changes and appearance persistence.");
             if (plotCases != 8)
                 throw new InvalidOperationException("Expected eight populated/clear/redraw chart cases.");
+            if (historyBindingCases != 4)
+                throw new InvalidOperationException("Expected four history query-to-chart binding cases.");
+            writer.WriteLine($"PASS: {historyBindingCases} history query-to-chart cases; empty, non-numeric, detach and reattach.");
             writer.WriteLine($"PASS: {plotCases} chart rendering cases; 2000 points, NaN gaps, clear and redraw; offscreen PNG evidence.");
             writer.WriteLine($"PASS: {(Views.Length + 1) * profiles.Length} layout cases; no database/engine startup; no HandyControl loaded.");
             return 0;
