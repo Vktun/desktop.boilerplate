@@ -96,6 +96,11 @@ namespace Dabp.WpfWindow
 
                     var navigationService = Container.Resolve<INavigationService>();
                     var userSession = Container.Resolve<IUserSession>();
+#if ANTD_PREVIEW
+                    if (_shell is MainWindow workspaceShell)
+                        workspaceShell.AttachWorkspace(new WorkspaceTabsViewModel(navigationService,
+                            Container.Resolve<IMenuPermissionFilter>(), userSession));
+#endif
 
                     string initialView = userSession.IsLoggedIn
                         ? ViewNames.Dashboard

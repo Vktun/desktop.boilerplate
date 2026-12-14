@@ -13,6 +13,7 @@
     <antd:AntdWindow.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries><antd:AntdThemeResources /></ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="WorkspaceBooleanVisibility"/>
         </ResourceDictionary>
     </antd:AntdWindow.Resources>
     <antd:AntdWindow.TitleBarContent>
@@ -41,6 +42,54 @@
                                  HorizontalAlignment="Left" Content="收起导航"
                                  Click="SidebarToggle_Click" AutomationProperties.Name="收起导航"/>
                 </Border>
+                <ScrollViewer x:Name="WorkspaceHost" DockPanel.Dock="Top" HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Disabled" Margin="0,0,0,6"
+                              Visibility="{Binding HasTabs, Converter={StaticResource WorkspaceBooleanVisibility}, FallbackValue=Collapsed}"
+                              IsEnabled="{Binding CanInteract, FallbackValue=False}">
+                    <ItemsControl ItemsSource="{Binding Tabs}" x:Name="WorkspaceItems">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,0,4,0" Padding="2" BorderThickness="1"
+                                        CornerRadius="{DynamicResource {x:Static core:AntdResourceKeys.BorderRadiusMiddle}}">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource {x:Static core:AntdResourceKeys.BrushBorderSecondary}}"/>
+                                            <Setter Property="Background" Value="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgContainer}}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource {x:Static core:AntdResourceKeys.BrushPrimary}}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel Orientation="Horizontal">
+                                        <antd:Button Size="Small" Content="{Binding Title}" CommandParameter="{Binding Route}"
+                                                     Command="{Binding DataContext.ActivateCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
+                                            <antd:Button.Style>
+                                                <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource {x:Type antd:Button}}">
+                                                    <Setter Property="Type" Value="Text"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </antd:Button.Style>
+                                        </antd:Button>
+                                        <antd:Button Size="Small" Type="Text" Content="×" ToolTip="关闭标签"
+                                                     AutomationProperties.Name="{Binding Title, StringFormat='关闭 {0}'}"
+                                                     Visibility="{Binding CanClose, Converter={StaticResource WorkspaceBooleanVisibility}}"
+                                                     CommandParameter="{Binding Route}"
+                                                     Command="{Binding DataContext.CloseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
                 <ContentControl prism:RegionManager.RegionName="ContentRegion"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
             </DockPanel>

@@ -33,6 +33,21 @@ namespace Dabp.WpfWindow
         // Layout-only smoke path. Never registers navigation or starts production services.
         internal static MainWindow CreateForPreviewSmoke() => new MainWindow();
 
+        private Dabp.WpfWindow.ViewModels.WorkspaceTabsViewModel? _workspace;
+
+        internal void AttachWorkspace(Dabp.WpfWindow.ViewModels.WorkspaceTabsViewModel workspace)
+        {
+            if (_workspace is not null) throw new InvalidOperationException("Workspace already attached.");
+            _workspace = workspace;
+            WorkspaceHost.DataContext = workspace;
+            Closed += (_, _) =>
+            {
+                _workspace.Dispose();
+                WorkspaceHost.DataContext = null;
+                _workspace = null;
+            };
+        }
+
         private double _expandedSidebarWidth = 240;
         internal bool IsSidebarCollapsed { get; private set; }
 

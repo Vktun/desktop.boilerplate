@@ -12,6 +12,9 @@ using Prism.Unity;
 using Dabp.Services.Settings;
 using Dabp.WpfWindow.Services;
 using Vk.Dbp.Contracts.Services;
+using Vk.Dbp.Contracts.Constants;
+using Vk.Dbp.Services.Session;
+using Dabp.WpfWindow.ViewModels;
 using Vktun.Antd;
 using Vktun.Antd.Wpf;
 
@@ -87,6 +90,74 @@ internal static class PreviewSmokeRunner
         public bool Remove(string key) => _values.Remove(key);
     }
 
+    // A deterministic navigation callback source for shell tab interaction.
+    // Real Region registration and layout are still verified separately.
+    private sealed class SmokeNavigation : INavigationService
+    {
+        public event EventHandler<NavigationEventArgs>? NavigationCompleted;
+        private string? _route;
+        private object? _parameters;
+        public void NavigateTo(string viewName, object? parameters = null)
+        {
+            _route = viewName;
+            _parameters = parameters;
+        }
+        public void NavigateTo<TView>(object? parameters = null) => NavigateTo(typeof(TView).Name, parameters);
+        public void GoBack() => throw new NotSupportedException();
+        public void Complete(bool success)
+        {
+            var route = _route ?? throw new InvalidOperationException("Missing navigation request.");
+            var parameters = _parameters;
+            _route = null;
+            _parameters = null;
+            NavigationCompleted?.Invoke(this, new NavigationEventArgs
+            { ViewName = route, Parameters = parameters, Success = success });
+        }
+    }
+
+    private static void VerifyWorkspace(MainWindow shell)
+    {
+        var session = new UserSession();
+        session.Login(1, "smoke-user", "Smoke", "", "");
+        session.SetPermissions(new System.Collections.Generic.List<string> { "DeviceManagementView" });
+        var navigation = new SmokeNavigation();
+        var workspace = new WorkspaceTabsViewModel(navigation, new MenuPermissionFilter(session), session);
+        shell.AttachWorkspace(workspace);
+        navigation.NavigateTo(ViewNames.Dashboard);
+        navigation.Complete(true);
+        navigation.NavigateTo(ViewNames.DeviceManagementView);
+        navigation.Complete(true);
+        navigation.NavigateTo(ViewNames.DeviceManagementView);
+        navigation.Complete(true);
+        shell.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+        shell.UpdateLayout();
+        var items = (ItemsControl)shell.FindName("WorkspaceItems");
+        if (items.Items.Count != 2 || workspace.ActiveRoute != ViewNames.DeviceManagementView ||
+            items.ItemContainerGenerator.ContainerFromIndex(1) is not FrameworkElement)
+            throw new InvalidOperationException("Workspace tabs were not rendered/deduplicated.");
+        workspace.CloseCommand.Execute(ViewNames.DeviceManagementView);
+        navigation.Complete(false);
+        if (workspace.Tabs.Count != 2 || workspace.ActiveRoute != ViewNames.DeviceManagementView)
+            throw new InvalidOperationException("Cancelled active close removed its tab.");
+        workspace.CloseCommand.Execute(ViewNames.DeviceManagementView);
+        navigation.Complete(true);
+        if (workspace.Tabs.Count != 1 || workspace.ActiveRoute != ViewNames.Dashboard)
+            throw new InvalidOperationException("Successful close did not select its neighbor.");
+        navigation.NavigateTo(ViewNames.DeviceManagementView);
+        navigation.Complete(true);
+        session.SetPermissions(new System.Collections.Generic.List<string>());
+        if (workspace.Tabs.Count != 1 || workspace.ActiveRoute is not null)
+            throw new InvalidOperationException("Revoked shortcut was retained.");
+        session.Lock("smoke");
+        if (workspace.CanInteract || workspace.ActivateCommand.CanExecute(ViewNames.Dashboard))
+            throw new InvalidOperationException("Locked workspace accepted interaction.");
+        session.Unlock();
+        session.Logout();
+        shell.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+        if (workspace.HasTabs || items.Items.Count != 0)
+            throw new InvalidOperationException("Logout retained workspace shortcuts.");
+    }
+
     private static void VerifyAppearance(FrameworkElement view, DesktopAppearance appearance)
     {
         var actual = view.Resources.MergedDictionaries.OfType<AntdThemeResources>().FirstOrDefault()
@@ -149,6 +220,7 @@ internal static class PreviewSmokeRunner
                         !ReferenceEquals(headerRegion, regions.Regions["HeaderRegion"]) ||
                         !ReferenceEquals(contentRegion, regions.Regions["ContentRegion"]))
                         throw new InvalidOperationException("Sidebar restore lost width or Region identity.");
+                    VerifyWorkspace(shell);
                     foreach (var density in new[] { DesktopAppearance.Comfortable, DesktopAppearance.Compact, DesktopAppearance.Touch })
                     {
                         appearanceService.SetAppearance(mode, density);
@@ -215,6 +287,7 @@ internal static class PreviewSmokeRunner
                 throw new InvalidOperationException("Non-default appearance preference failed round-trip.");
             if (!Equals(app.Resources["Dbp.AntdPreview.ThemeMode"], restored.Appearance.Marker))
                 throw new InvalidOperationException("Restored appearance marker was not applied.");
+            writer.WriteLine("PASS: 4 workspace interaction and session cleanup cases.");
             writer.WriteLine("PASS: 12 live density changes and appearance persistence.");
             writer.WriteLine($"PASS: {(Views.Length + 1) * profiles.Length} layout cases; no database/engine startup; no HandyControl loaded.");
             return 0;
