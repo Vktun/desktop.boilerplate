@@ -8,6 +8,9 @@ on:
       - 'prismModules/Vk.Dbp.WorkshopModule/**'
       - 'prismModules/Shared/**'
       - 'src/Vk.Dbp.WpfWindow/**'
+      - 'src/Vk.Dbp.Infrastructure/**'
+      - 'Directory.Build.props'
+      - 'scripts/verify-pilot-dependency-security.ps1'
       - 'scripts/build-antd-device-preview.ps1'
       - 'scripts/verify-antd-view-contracts.ps1'
       - '.github/workflows/antd-device-preview.yml'
@@ -18,15 +21,15 @@ jobs:
   opt-in-device-host:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Checkout pinned Antd integration source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: Vktun/vktun.antd
-          ref: d67d8a2ec9884f35c59394dbfc1359f73f4cc679
+          ref: 667fa00deb0aa01b9b45783f6d99d116b8793e0b
           path: .antd-upstream
           persist-credentials: false
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
       - name: Verify unchanged view binding contracts
@@ -35,8 +38,12 @@ jobs:
       - name: Build default host
         shell: pwsh
         run: |
-          dotnet build src/Vk.Dbp.WpfWindow/Vk.Dbp.WpfWindow.csproj -c Release
+          dotnet restore src/Vk.Dbp.WpfWindow/Vk.Dbp.WpfWindow.csproj -p:DbpStrictDependencyAudit=true
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/verify-pilot-dependency-security.ps1 -Manifest src/Vk.Dbp.WpfWindow/obj/project.assets.json
+          dotnet build src/Vk.Dbp.WpfWindow/Vk.Dbp.WpfWindow.csproj -c Release --no-restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/verify-pilot-dependency-security.ps1 -Manifest src/Vk.Dbp.WpfWindow/bin/Release/net10.0-windows/Vk.Dbp.WpfWindow.deps.json
       - name: Create local preview feed
         shell: pwsh
         run: |
@@ -48,4 +55,4 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build actual host with migrated views
         shell: pwsh
-        run: ./scripts/build-antd-device-preview.ps1 -PackageDirectory (Join-Path $env:RUNNER_TEMP 'antd-device-feed') -RequireNoHandyControl
+        run: ./scripts/build-antd-device-preview.ps1 -PackageDirectory (Join-Path $env:RUNNER_TEMP 'antd-device-feed') -RequireNoHandyControl -RequirePatchedDependencies

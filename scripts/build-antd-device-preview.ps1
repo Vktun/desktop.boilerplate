@@ -1,5 +1,9 @@
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$PackageDirectory, [switch]$RequireNoHandyControl)
+param(
+    [Parameter(Mandatory)][string]$PackageDirectory,
+    [switch]$RequireNoHandyControl,
+    [switch]$RequirePatchedDependencies
+)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $feed = (Resolve-Path -LiteralPath $PackageDirectory).Path
@@ -20,6 +24,10 @@ try {
     <add key="local-preview" value="$escaped" />
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
+  <auditSources>
+    <clear />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+  </auditSources>
   <packageSourceMapping>
     <packageSource key="local-preview"><package pattern="Vktun.Antd.*" /></packageSource>
     <packageSource key="nuget.org"><package pattern="*" /></packageSource>
@@ -27,10 +35,15 @@ try {
 </configuration>
 "@ | Set-Content -LiteralPath $config -Encoding utf8
     $hostProject = Join-Path $root 'src/Vk.Dbp.WpfWindow/Vk.Dbp.WpfWindow.csproj'
-    & dotnet restore $hostProject --configfile $config --packages (Join-Path $temp 'packages') -p:UseAntdPreview=true
+    $auditArgs = @()
+    if ($RequirePatchedDependencies) { $auditArgs += '-p:DbpStrictDependencyAudit=true' }
+    & dotnet restore $hostProject --configfile $config --packages (Join-Path $temp 'packages') -p:UseAntdPreview=true @auditArgs
     if ($LASTEXITCODE -ne 0) { throw 'Opt-in host restore failed.' }
     # Inspect the resolved host dependency graph rather than counting source strings.
     $assetsPath = Join-Path (Split-Path -Parent $hostProject) 'obj/project.assets.json'
+    if ($RequirePatchedDependencies) {
+        & (Join-Path $PSScriptRoot 'verify-pilot-dependency-security.ps1') -Manifest $assetsPath
+    }
     $assets = Get-Content -LiteralPath $assetsPath -Raw | ConvertFrom-Json
     $handyPackages = @($assets.libraries.PSObject.Properties.Name | Where-Object { $_ -match '^HandyControl(?:[./]|$)' })
     if ($handyPackages.Count -gt 0) {
@@ -45,6 +58,9 @@ try {
     # bin files from a legacy build may linger; the manifest is the actual runtime dependency list.
     $depsPath = Join-Path (Split-Path -Parent $hostProject) 'bin/Release/net10.0-windows/Vk.Dbp.WpfWindow.deps.json'
     if (!(Test-Path -LiteralPath $depsPath)) { throw 'Missing preview runtime dependency manifest.' }
+    if ($RequirePatchedDependencies) {
+        & (Join-Path $PSScriptRoot 'verify-pilot-dependency-security.ps1') -Manifest $depsPath
+    }
     $deps = Get-Content -LiteralPath $depsPath -Raw | ConvertFrom-Json
     $runtimeHandy = @($deps.libraries.PSObject.Properties.Name | Where-Object { $_ -match '^HandyControl(?:[./]|$)' })
     if ($runtimeHandy.Count -gt 0) {
@@ -64,7 +80,11 @@ try {
             $legacyFiles.FullName | Write-Host
             throw 'Strict preview deployment contains HandyControl files.'
         }
-        $publishedDeps = Get-Content -LiteralPath (Join-Path $publishDir 'Vk.Dbp.WpfWindow.deps.json') -Raw | ConvertFrom-Json
+        $publishedDepsPath = Join-Path $publishDir 'Vk.Dbp.WpfWindow.deps.json'
+        if ($RequirePatchedDependencies) {
+            & (Join-Path $PSScriptRoot 'verify-pilot-dependency-security.ps1') -Manifest $publishedDepsPath
+        }
+        $publishedDeps = Get-Content -LiteralPath $publishedDepsPath -Raw | ConvertFrom-Json
         $publishedHandy = @($publishedDeps.libraries.PSObject.Properties.Name | Where-Object { $_ -match '^HandyControl(?:[./]|$)' })
         if ($publishedHandy.Count -gt 0) { throw 'Strict preview published dependency manifest contains HandyControl.' }
         Write-Host "Strict preview fresh deployment contains no HandyControl files or dependencies: $publishDir"
