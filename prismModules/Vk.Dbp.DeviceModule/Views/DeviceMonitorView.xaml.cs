@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using Vk.Dbp.DeviceModule.ViewModels;
 
 namespace Vk.Dbp.DeviceModule.Views;
@@ -11,6 +12,7 @@ namespace Vk.Dbp.DeviceModule.Views;
 public partial class DeviceMonitorView : UserControl
 {
     private DeviceMonitorViewModel? _subscribedViewModel;
+    private DispatcherOperation? _pendingTrendRefresh;
 
     /// <summary>
     /// 构造视图
@@ -50,6 +52,8 @@ public partial class DeviceMonitorView : UserControl
 
     private void Detach()
     {
+        _pendingTrendRefresh?.Abort();
+        _pendingTrendRefresh = null;
         if (_subscribedViewModel is null) return;
         _subscribedViewModel.TrendDataChanged -= OnTrendDataChanged;
         _subscribedViewModel.StopMonitoring();
@@ -72,8 +76,16 @@ public partial class DeviceMonitorView : UserControl
 
     private void RefreshIfCurrent(DeviceMonitorViewModel source)
     {
-        if (IsLoaded && ReferenceEquals(_subscribedViewModel, source))
-            RenderTrend(source);
+        if (!IsLoaded || !ReferenceEquals(_subscribedViewModel, source)) return;
+        // Keep every VM sample, but coalesce bursts into one pending visual refresh.
+        // Background priority yields to queued input and data binding work.
+        if (_pendingTrendRefresh is not null) return;
+        _pendingTrendRefresh = Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+        {
+            _pendingTrendRefresh = null;
+            if (IsLoaded && ReferenceEquals(_subscribedViewModel, source))
+                RenderTrend(source);
+        }));
     }
 
     private void RenderTrend(DeviceMonitorViewModel viewModel)
