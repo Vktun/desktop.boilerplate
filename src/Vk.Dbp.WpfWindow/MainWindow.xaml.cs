@@ -24,9 +24,18 @@ namespace Dabp.WpfWindow
     /// </summary>
     public partial class MainWindow : ShellWindow
     {
-        public MainWindow(RegionManager regionManager)
+        private MainWindow()
         {
             InitializeComponent();
+        }
+
+#if ANTD_PREVIEW
+        // Layout-only smoke path. Never registers navigation or starts production services.
+        internal static MainWindow CreateForPreviewSmoke() => new MainWindow();
+#endif
+
+        public MainWindow(RegionManager regionManager) : this()
+        {
             regionManager.RegisterViewWithRegion("ContentRegion", typeof(DefaultContentView));
             regionManager.RegisterViewWithRegion("HeaderRegion", typeof(HeaderView));
         }

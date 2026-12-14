@@ -68,6 +68,18 @@ try {
         $publishedHandy = @($publishedDeps.libraries.PSObject.Properties.Name | Where-Object { $_ -match '^HandyControl(?:[./]|$)' })
         if ($publishedHandy.Count -gt 0) { throw 'Strict preview published dependency manifest contains HandyControl.' }
         Write-Host "Strict preview fresh deployment contains no HandyControl files or dependencies: $publishDir"
+        $exe = Join-Path $publishDir 'Vk.Dbp.WpfWindow.exe'
+        $smokeLog = Join-Path $temp 'preview-smoke.txt'
+        $process = Start-Process -FilePath $exe -WorkingDirectory $publishDir -ArgumentList @('--antd-preview-smoke', ('"' + $smokeLog + '"')) -PassThru
+        if (!$process.WaitForExit(180000)) {
+            $process.Kill()
+            if (Test-Path $smokeLog) { Get-Content $smokeLog | Write-Host }
+            throw 'Preview smoke test exceeded 180 seconds.'
+        }
+        if (Test-Path $smokeLog) { Get-Content $smokeLog | Write-Host }
+        if ($process.ExitCode -ne 0 -or !(Test-Path $smokeLog) -or !(Select-String -Path $smokeLog -Pattern '^PASS: 64 layout cases;' -Quiet)) {
+            throw "Preview smoke failed (exit code $($process.ExitCode))."
+        }
     }
     # Preserve restore/build assets until a developer chooses to clean them.
     # The isolated package cache is needed by a subsequent --no-restore build.

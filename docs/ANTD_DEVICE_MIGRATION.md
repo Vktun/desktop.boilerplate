@@ -139,3 +139,12 @@ Prior phase 14: 32 preview XAML files passed the direct reference audit and the 
 
 
 Strict mode also publishes the built preview into a new local directory (framework-dependent, no external deployment). It checks the published dependency manifest and file names, so a legacy DLL cannot pass the deployment gate. The general CI workflow runs unit coverage and integration tests separately, retaining the 32% line threshold and preserving failure status. The prior successful unit run recorded 50.65% total coverage, versus the later 26.91% with four unexpectedly zero-hit modules despite identical passing test count. Separation is a diagnostic hardening step, not proof of the underlying coverage failure's cause or resolution.
+
+
+## Phase 16 — strict build fix and isolated UI smoke
+
+The previous strict restore graph was free of HandyControl, but compilation failed at OrganizationService.cs:141, a missed Growl call in the child-organization deletion guard. It now reports via optional IUiFeedbackService and still rejects deletion before mutating any record or link. New regression test checks parent, child, association and warning.
+
+Strict publish now starts the actual published WpfWindow in explicit --antd-preview-smoke mode (only built in preview), before Bootstrapper or any production configuration/database/session/industrial startup. It instantiates and loads the 31 migrated non-shell views using a dummy ViewModel factory, plus shell layout-only, in Light and Dark. It checks loaded sizes, exceptions, runtime assembly list and a 64-case success marker; a three-minute bounded process timeout is enforced. Native lock window close guard is released only inside the diagnostic harness. This is a visual-resource/template smoke test, not actual login, navigation, authorization, device commands, data bindings with live models or OS security verification. No database credentials or device network access used. Notification view also receives its missing local BooleanToVisibilityConverter.
+
+Previous split CI: 218/218 unit tests passed with 50.65% total line coverage (32% gate). The integration project currently discovers no tests; it is not counted as a successful integration test suite. New strict smoke and regression are pending CI.

@@ -1,6 +1,7 @@
 using Dabp.Infrastructure.Entities;
 using SqlSugar;
 using Vk.Dbp.AccountModule.Models;
+using Vk.Dbp.Contracts.Services;
 using Vk.Dbp.Services.Audit;
 using Vk.Dbp.Services.Session;
 using UserEntity = Dabp.Infrastructure.Entities.User;
@@ -13,12 +14,14 @@ public class OrganizationService : IOrganizationService
     private readonly ISqlSugarClient _db;
     private readonly IAuditLogService _auditLogService;
     private readonly IUserSession _userSession;
+    private readonly IUiFeedbackService? _feedback;
 
-    public OrganizationService(ISqlSugarClient db, IAuditLogService auditLogService, IUserSession userSession)
+    public OrganizationService(ISqlSugarClient db, IAuditLogService auditLogService, IUserSession userSession, IUiFeedbackService? feedback = null)
     {
         _db = db ?? throw new ArgumentNullException(nameof(db));
         _auditLogService = auditLogService ?? throw new ArgumentNullException(nameof(auditLogService));
         _userSession = userSession ?? throw new ArgumentNullException(nameof(userSession));
+        _feedback = feedback;
     }
 
     public async Task<List<OrganizationUnitModel>> GetAllOrganizationUnitsAsync()
@@ -138,7 +141,7 @@ public class OrganizationService : IOrganizationService
 
             if (hasChildren)
             {
-                HandyControl.Controls.Growl.Warning("璇ョ粍缁囦笅瀛樺湪瀛愮粍缁囷紝鏃犳硶鍒犻櫎锛?");
+                _feedback?.Show("该组织下存在子组织，无法删除！", UiFeedbackKind.Warning);
                 return false;
             }
 

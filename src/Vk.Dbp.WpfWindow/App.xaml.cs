@@ -8,6 +8,16 @@ namespace Dabp.WpfWindow
     {
         protected override void OnStartup(StartupEventArgs e)
         {
+#if ANTD_PREVIEW
+            // Explicit diagnostic mode, before configuration, database, session or device services.
+            if (e.Args.Length == 2 && e.Args[0] == "--antd-preview-smoke")
+            {
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                var exitCode = Preview.PreviewSmokeRunner.Run(e.Args[1]);
+                Shutdown(exitCode);
+                return;
+            }
+#endif
             // 全局兜底：未处理的 UI 线程异常至少留下日志与提示，避免无痕闪退。
             // 不设置 e.Handled —— 记录后仍按默认策略终止，避免带病运行。
             DispatcherUnhandledException += OnDispatcherUnhandledException;
