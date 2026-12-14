@@ -4,7 +4,9 @@ using System.Windows;
 using Dabp.Utils.Exceptions;
 using Dabp.WpfWindow.ViewModels;
 using Dabp.WpfWindow.Views;
+#if !ANTD_PREVIEW
 using HandyControl.Controls;
+#endif
 using Prism.Ioc;
 using Vk.Dbp.Contracts.Services;
 using Vk.Dbp.Services.Audit;

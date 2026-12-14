@@ -14,6 +14,18 @@ namespace Dabp.WpfWindow
 
             try
             {
+#if !ANTD_PREVIEW
+                // Keep the old skin precedence for legacy builds, without embedding
+                // HandyControl resource URIs in the preview ApplicationDefinition.
+                Resources.MergedDictionaries.Insert(0, new ResourceDictionary
+                {
+                    Source = new Uri("pack://application:,,,/HandyControl;component/Themes/SkinDefault.xaml", UriKind.Absolute)
+                });
+                Resources.MergedDictionaries.Insert(1, new ResourceDictionary
+                {
+                    Source = new Uri("pack://application:,,,/HandyControl;component/Themes/Theme.xaml", UriKind.Absolute)
+                });
+#endif
                 base.OnStartup(e);
 
                 var bootstrapper = new Bootstrapper();

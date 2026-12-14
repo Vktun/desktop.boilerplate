@@ -29,8 +29,6 @@ try {
     $hostProject = Join-Path $root 'src/Vk.Dbp.WpfWindow/Vk.Dbp.WpfWindow.csproj'
     & dotnet restore $hostProject --configfile $config --packages (Join-Path $temp 'packages') -p:UseAntdPreview=true
     if ($LASTEXITCODE -ne 0) { throw 'Opt-in host restore failed.' }
-    & dotnet build $hostProject -c Release --no-restore -p:UseAntdPreview=true
-    if ($LASTEXITCODE -ne 0) { throw 'Opt-in host build failed.' }
     # Inspect the resolved host dependency graph rather than counting source strings.
     $assetsPath = Join-Path (Split-Path -Parent $hostProject) 'obj/project.assets.json'
     $assets = Get-Content -LiteralPath $assetsPath -Raw | ConvertFrom-Json
@@ -40,6 +38,20 @@ try {
         if ($RequireNoHandyControl) { throw 'Strict preview dependency gate: HandyControl remains in the restore graph.' }
     } else {
         Write-Host 'Strict preview dependency graph is free of HandyControl packages.'
+    }
+    & dotnet build $hostProject -c Release --no-restore -p:UseAntdPreview=true
+    if ($LASTEXITCODE -ne 0) { throw 'Opt-in host build failed.' }
+    # Verify the runtime manifest as well as the restored package graph. Existing
+    # bin files from a legacy build may linger; the manifest is the actual runtime dependency list.
+    $depsPath = Join-Path (Split-Path -Parent $hostProject) 'bin/Release/net10.0-windows/Vk.Dbp.WpfWindow.deps.json'
+    if (!(Test-Path -LiteralPath $depsPath)) { throw 'Missing preview runtime dependency manifest.' }
+    $deps = Get-Content -LiteralPath $depsPath -Raw | ConvertFrom-Json
+    $runtimeHandy = @($deps.libraries.PSObject.Properties.Name | Where-Object { $_ -match '^HandyControl(?:[./]|$)' })
+    if ($runtimeHandy.Count -gt 0) {
+        Write-Warning ("Runtime compatibility dependency: " + ($runtimeHandy -join ', '))
+        if ($RequireNoHandyControl) { throw 'Strict preview runtime gate: HandyControl remains in deps.json.' }
+    } else {
+        Write-Host 'Preview runtime manifest is free of HandyControl.'
     }
     # Preserve restore/build assets until a developer chooses to clean them.
     # The isolated package cache is needed by a subsequent --no-restore build.

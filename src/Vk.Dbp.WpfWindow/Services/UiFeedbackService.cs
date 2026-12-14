@@ -24,12 +24,25 @@ public sealed class UiFeedbackService : IUiFeedbackService
                 host.Show(message, kind);
                 return;
             }
-            if (app.MainWindow?.FindName("FeedbackHost") is Dabp.WpfWindow.Preview.PreviewFeedbackHost mainHost)
+            if (app.MainWindow is { IsVisible: true, IsEnabled: true } main &&
+                main.FindName("FeedbackHost") is Dabp.WpfWindow.Preview.PreviewFeedbackHost mainHost)
             {
                 mainHost.Show(message, kind);
                 return;
             }
-#endif
+            // Standalone/owned windows may not provide a feedback surface. Preserve
+            // important messages with a native fallback rather than a hidden toast.
+            var image = kind switch
+            {
+                UiFeedbackKind.Warning => MessageBoxImage.Warning,
+                UiFeedbackKind.Error => MessageBoxImage.Error,
+                _ => MessageBoxImage.Information
+            };
+            if (owner is { IsVisible: true, IsEnabled: true })
+                MessageBox.Show(owner, message, "提示", MessageBoxButton.OK, image);
+            else
+                MessageBox.Show(message, "提示", MessageBoxButton.OK, image);
+#else
             switch (kind)
             {
                 case UiFeedbackKind.Success: HandyControl.Controls.Growl.Success(message); break;
@@ -37,6 +50,7 @@ public sealed class UiFeedbackService : IUiFeedbackService
                 case UiFeedbackKind.Error: HandyControl.Controls.Growl.Error(message); break;
                 default: HandyControl.Controls.Growl.Info(message); break;
             }
+#endif
         }
         // Feedback must never prevent an already committed business or session action.
         void SafePresent()

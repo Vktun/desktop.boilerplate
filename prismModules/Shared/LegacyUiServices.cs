@@ -15,6 +15,22 @@ internal sealed class LegacyUiFeedbackService : IUiFeedbackService
         if (app is null || app.Dispatcher.HasShutdownStarted) return;
         void Present()
         {
+#if ANTD_PREVIEW
+            // Constructor fallback for non-Prism consumers: do not depend on a third-party UI kit.
+            var image = kind switch
+            {
+                UiFeedbackKind.Warning => MessageBoxImage.Warning,
+                UiFeedbackKind.Error => MessageBoxImage.Error,
+                _ => MessageBoxImage.Information
+            };
+            var owner = System.Linq.Enumerable.FirstOrDefault(
+                System.Linq.Enumerable.OfType<Window>(app.Windows),
+                window => window.IsVisible && window.IsActive && window.IsEnabled);
+            if (owner is not null)
+                MessageBox.Show(owner, message, "提示", MessageBoxButton.OK, image);
+            else
+                MessageBox.Show(message, "提示", MessageBoxButton.OK, image);
+#else
             switch (kind)
             {
                 case UiFeedbackKind.Success: HandyControl.Controls.Growl.Success(message); break;
@@ -22,6 +38,7 @@ internal sealed class LegacyUiFeedbackService : IUiFeedbackService
                 case UiFeedbackKind.Error: HandyControl.Controls.Growl.Error(message); break;
                 default: HandyControl.Controls.Growl.Info(message); break;
             }
+#endif
         }
         if (app.Dispatcher.CheckAccess()) Present();
         else app.Dispatcher.BeginInvoke(new Action(Present));
