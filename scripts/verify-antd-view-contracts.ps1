@@ -102,9 +102,12 @@ function Get-HeaderCommands([xml]$document) {
 # Explicit theme selection intentionally replaces the old ambiguous Light/Dark
 # toggle menu commands; keep checking the quick-toggle and all business commands.
 $oldCommands = @(Get-HeaderCommands $oldHeader | Where-Object {
-    $_ -notin @('{Binding ToggleThemeCommand}|Light||','{Binding ToggleThemeCommand}|Dark||')
+    $_ -notin @('{Binding ToggleThemeCommand}|Light||','{Binding ToggleThemeCommand}|Dark||') -and
+    -not $_.StartsWith('{Binding NavigateCommand}|')
 })
 $newCommands = @(Get-HeaderCommands $newHeader | Where-Object {
+    -not $_.StartsWith('{Binding DataContext.NavigateCommand,') -and
+    -not $_.StartsWith('{Binding OpenFirstResultCommand}|') -and
     -not $_.StartsWith('{Binding LockCommand}|') -and
     -not $_.StartsWith('{Binding SetAppearanceProfileCommand}|') -and
     -not $_.StartsWith('{Binding SetAppearanceDensityCommand}|')
@@ -114,6 +117,16 @@ $densityParameters = @($newHeader.SelectNodes('//*[@Command="{Binding SetAppeara
 Compare-Values @('Enterprise','IndustrialDark','ModernFluent','Minimal') $profileParameters 'Appearance profile options changed.'
 Compare-Values @('Profile','Comfortable','Compact','Touch') $densityParameters 'Appearance density options changed.'
 Compare-Values $oldCommands $newCommands 'Header command, parameter or permission contract changed.'
+# Dynamic menu must preserve the original route set; compare the centralized
+# shell catalog against the legacy command parameters, not generated XAML rows.
+$catalogText = Get-Content (Join-Path $root 'src/Vk.Dbp.Contracts/Navigation/ShellMenuDefinition.cs') -Raw
+$catalogRoutes = @([regex]::Matches($catalogText, 'Name = "([^"]+)"[^\r\n]*IsShellMenu = true') | ForEach-Object { $_.Groups[1].Value })
+$legacyRoutes = @($oldHeader.SelectNodes('//*[@Command="{Binding NavigateCommand}"]') | ForEach-Object { $_.GetAttribute('CommandParameter') })
+Compare-Values $legacyRoutes $catalogRoutes 'Dynamic shell catalog route contract changed.'
+if (-not $newHeader.SelectSingleNode('//*[@ItemsSource="{Binding NavigationGroups}"]') -or
+    -not $newHeader.SelectSingleNode('//*[@CommandParameter="{Binding Route}"]')) {
+    throw 'Dynamic shell menu template or route binding missing.'
+}
 Write-Host 'Shell and header contracts preserved.'
 
 

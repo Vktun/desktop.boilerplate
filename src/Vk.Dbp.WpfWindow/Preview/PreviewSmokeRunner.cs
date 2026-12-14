@@ -13,6 +13,9 @@ using Dabp.Services.Settings;
 using Dabp.WpfWindow.Services;
 using Vk.Dbp.Contracts.Services;
 using Vk.Dbp.Contracts.Constants;
+using Vk.Dbp.Contracts.Navigation;
+using Prism.Commands;
+using Prism.Mvvm;
 using Vk.Dbp.Services.Session;
 using Dabp.WpfWindow.ViewModels;
 using Vktun.Antd;
@@ -177,6 +180,88 @@ internal static class PreviewSmokeRunner
             throw new InvalidOperationException("Logout retained workspace shortcuts.");
     }
 
+    // Exercise the actual dynamic DataTemplates with deterministic navigation
+    // state; no database, credentials, or alarm service is resolved.
+    private sealed class NavigationSmokeModel : BindableBase
+    {
+        private readonly UserSession _session = new();
+        private readonly MenuPermissionFilter _filter;
+        private string _search = "";
+        private string? _active;
+        public NavigationSmokeModel()
+        {
+            _session.Login(1, "smoke-user", "Smoke", "", "");
+            _session.SetPermissions(new System.Collections.Generic.List<string> { ViewNames.DeviceManagementView, ViewNames.HistoryQueryView });
+            _filter = new MenuPermissionFilter(_session);
+            NavigateCommand = new DelegateCommand<string>(route =>
+            {
+                _filter.RefreshPermissions();
+                if (!_filter.IsMenuVisible(route)) return;
+                _active = route;
+                Refresh();
+            });
+            OpenFirstResultCommand = new DelegateCommand(() =>
+            {
+                var first = NavigationGroups.SelectMany(g => g.Items).FirstOrDefault();
+                if (first is not null) NavigateCommand.Execute(first.Route);
+            });
+            Refresh();
+        }
+
+        public System.Collections.Generic.IReadOnlyList<ShellNavigationGroup> NavigationGroups { get; private set; }
+            = Array.Empty<ShellNavigationGroup>();
+        public bool HasNavigationResults => NavigationGroups.Count != 0;
+        public string NavigationSearch
+        {
+            get => _search;
+            set { if (SetProperty(ref _search, value)) Refresh(); }
+        }
+        public DelegateCommand<string> NavigateCommand { get; }
+        public DelegateCommand OpenFirstResultCommand { get; }
+
+        public void Revoke()
+        {
+            _session.SetPermissions(new System.Collections.Generic.List<string>());
+            _filter.RefreshPermissions();
+            Refresh();
+        }
+
+        private void Refresh()
+        {
+            NavigationGroups = ShellNavigationCatalog.Build(_filter.IsMenuVisible, _search, _active);
+            RaisePropertyChanged(nameof(NavigationGroups));
+            RaisePropertyChanged(nameof(HasNavigationResults));
+        }
+    }
+
+    private static void VerifyDynamicNavigation(Dabp.WpfWindow.Layout.HeaderView view)
+    {
+        var vm = new NavigationSmokeModel();
+        view.DataContext = vm;
+        view.UpdateLayout();
+        var groups = (ItemsControl)view.FindName("NavigationGroupsItems");
+        var search = (Vktun.Antd.Wpf.Input)view.FindName("NavigationSearchBox");
+        if (groups.Items.Count != 2)
+            throw new InvalidOperationException("Authorized navigation groups did not render.");
+        search.SetCurrentValue(TextBox.TextProperty, "history");
+        view.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+        view.UpdateLayout();
+        if (groups.Items.Count != 1 || vm.NavigationGroups.Single().Items.Single().Route != ViewNames.HistoryQueryView)
+            throw new InvalidOperationException("Dynamic search binding did not filter the menu.");
+        vm.OpenFirstResultCommand.Execute();
+        if (!vm.NavigationGroups.Single().Items.Single().IsActive)
+            throw new InvalidOperationException("Dynamic navigation selection did not update.");
+        vm.Revoke();
+        view.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+        view.UpdateLayout();
+        if (groups.Items.Count != 0 || vm.HasNavigationResults)
+            throw new InvalidOperationException("Revoked route remained searchable.");
+        search.SetCurrentValue(TextBox.TextProperty, "");
+        view.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+        if (vm.NavigationGroups.SelectMany(g => g.Items).Single().Route != ViewNames.Dashboard)
+            throw new InvalidOperationException("Guest-safe catalog did not recover after search reset.");
+    }
+
     private static void VerifyAppearance(FrameworkElement view, DesktopAppearance appearance)
     {
         var actual = view.Resources.MergedDictionaries.OfType<AntdThemeResources>().FirstOrDefault()
@@ -293,6 +378,8 @@ internal static class PreviewSmokeRunner
                             ? DesktopAppearance.Parse("Light")
                             : appearanceService.Appearance;
                         VerifyAppearance(view, expectedAppearance);
+                        if (view is Dabp.WpfWindow.Layout.HeaderView headerView)
+                            VerifyDynamicNavigation(headerView);
                     }
                     finally
                     {
@@ -320,6 +407,7 @@ internal static class PreviewSmokeRunner
                 throw new InvalidOperationException("Restored appearance marker was not applied.");
             writer.WriteLine("PASS: 4 workspace interaction and session cleanup cases (including bulk close and cycling).");
             writer.WriteLine("PASS: 4 sidebar preference restore and persistence cases.");
+            writer.WriteLine("PASS: 4 dynamic navigation template, search and permission cases.");
             writer.WriteLine("PASS: 12 live density changes and appearance persistence.");
             writer.WriteLine($"PASS: {(Views.Length + 1) * profiles.Length} layout cases; no database/engine startup; no HandyControl loaded.");
             return 0;

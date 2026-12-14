@@ -25,6 +25,16 @@ namespace Dabp.WpfWindow.Layout
             InitializeComponent();
         }
 
+#if ANTD_PREVIEW
+        internal bool FocusNavigationSearch()
+        {
+            if (!IsLoaded || !IsVisible || !IsEnabled) return false;
+            NavigationSearchBox.Focus();
+            NavigationSearchBox.SelectAll();
+            return NavigationSearchBox.IsKeyboardFocusWithin;
+        }
+#endif
+
         private void AppearanceButton_Click(object sender, RoutedEventArgs e)
         {
             if (sender is FrameworkElement { ContextMenu: { } menu } element)

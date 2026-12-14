@@ -8,6 +8,7 @@ using System.ComponentModel;
 using System.Linq;
 using Vk.Dbp.WpfWindow.Views;
 using Vk.Dbp.Contracts.Constants;
+using Vk.Dbp.Contracts.Navigation;
 using Dabp.WpfWindow.Services;
 using Dabp.Utils.Exceptions;
 using Vk.Dbp.Services.Session;
@@ -76,7 +77,38 @@ namespace Vk.Dbp.WpfWindow.ViewModels
         public string? ActiveRoute
         {
             get => _activeRoute;
-            private set => SetProperty(ref _activeRoute, value);
+            private set
+            {
+                if (SetProperty(ref _activeRoute, value)) RefreshNavigationGroups();
+            }
+        }
+
+        private IReadOnlyList<ShellNavigationGroup> _navigationGroups = Array.Empty<ShellNavigationGroup>();
+        public IReadOnlyList<ShellNavigationGroup> NavigationGroups
+        {
+            get => _navigationGroups;
+            private set => SetProperty(ref _navigationGroups, value);
+        }
+
+        private string _navigationSearch = string.Empty;
+        public string NavigationSearch
+        {
+            get => _navigationSearch;
+            set
+            {
+                if (SetProperty(ref _navigationSearch, value ?? string.Empty))
+                    RefreshNavigationGroups();
+            }
+        }
+
+        public bool HasNavigationResults => NavigationGroups.Count > 0;
+        public DelegateCommand OpenFirstResultCommand { get; }
+
+        private void RefreshNavigationGroups()
+        {
+            NavigationGroups = ShellNavigationCatalog.Build(_menuPermissionFilter.IsMenuVisible, NavigationSearch, ActiveRoute);
+            RaisePropertyChanged(nameof(HasNavigationResults));
+            OpenFirstResultCommand?.RaiseCanExecuteChanged();
         }
 
         private string _currentTheme = "Light";
@@ -242,7 +274,12 @@ namespace Vk.Dbp.WpfWindow.ViewModels
             _container = container ?? throw new ArgumentNullException(nameof(container));
             _eventAggregator = eventAggregator ?? throw new ArgumentNullException(nameof(eventAggregator));
 
-            NavigateCommand = new DelegateCommand<string>(navigate);
+            NavigateCommand = new DelegateCommand<string>(navigate, CanNavigate);
+            OpenFirstResultCommand = new DelegateCommand(() =>
+            {
+                var first = NavigationGroups.SelectMany(group => group.Items).FirstOrDefault();
+                if (first is not null) navigate(first.Route);
+            }, () => !_userSession.IsLocked && HasNavigationResults);
             NotificationCommand = new DelegateCommand(appNotification);
             AlarmCommand = new DelegateCommand(showAlarm);
             AccountCommand = new DelegateCommand<string>(handleAccountAction);
@@ -411,6 +448,9 @@ namespace Vk.Dbp.WpfWindow.ViewModels
             IsAdminSettingVisible = _menuPermissionFilter.IsMenuVisible(ViewNames.AdminSettingView);
             if (ActiveRoute is not null && !_menuPermissionFilter.IsMenuVisible(ActiveRoute))
                 ActiveRoute = null;
+            if (!_userSession.IsLoggedIn) NavigationSearch = string.Empty;
+            RefreshNavigationGroups();
+            NavigateCommand.RaiseCanExecuteChanged();
         }
 
         private void UpdateUserInfo()
@@ -452,12 +492,14 @@ namespace Vk.Dbp.WpfWindow.ViewModels
             return string.IsNullOrWhiteSpace(displayName) || displayName.Trim().All(c => c == '?');
         }
 
+        private bool CanNavigate(string? route) => !_isDisposed && !_userSession.IsLocked &&
+            !string.IsNullOrWhiteSpace(route) && _menuPermissionFilter.IsMenuVisible(route);
+
         private void navigate(string navigatePath)
         {
-            if (!string.IsNullOrWhiteSpace(navigatePath))
-            {
-                _navigationService.NavigateTo(navigatePath);
-            }
+            _menuPermissionFilter.RefreshPermissions();
+            if (!CanNavigate(navigatePath)) { RefreshNavigationGroups(); return; }
+            _navigationService.NavigateTo(navigatePath);
         }
 
         private void appNotification()

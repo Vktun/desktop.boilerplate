@@ -99,8 +99,18 @@ namespace Dabp.WpfWindow
 
         private void WorkspacePreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key != Key.Tab || e.IsRepeat) return;
+            if (e.IsRepeat) return;
             var modifiers = Keyboard.Modifiers;
+            if (e.Key == Key.K && modifiers == ModifierKeys.Control)
+            {
+                if (IsSidebarCollapsed) SetSidebarCollapsed(false);
+                // Layout must make the preserved HeaderRegion visible before focusing.
+                UpdateLayout();
+                if (SidebarHost.Content is HeaderView header && header.FocusNavigationSearch())
+                    e.Handled = true;
+                return;
+            }
+            if (e.Key != Key.Tab) return;
             if (modifiers != ModifierKeys.Control && modifiers != (ModifierKeys.Control | ModifierKeys.Shift)) return;
             if (_workspace?.Cycle(modifiers.HasFlag(ModifierKeys.Shift)) == true)
                 e.Handled = true;

@@ -51,167 +51,50 @@
                     <TextBlock Text="企业桌面工作台" FontSize="12" Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
                 </StackPanel>
             </StackPanel>
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel>
-                        <TextBlock Text="工作空间" Style="{StaticResource SidebarSectionLabel}"/>
-                        <antd:Button Content="驾驶舱"
-                                     Command="{Binding NavigateCommand}" CommandParameter="Dashboard"
-                                     Visibility="{Binding IsDashboardVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <antd:Button.Style>
-                                <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource SidebarNavButton}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ActiveRoute}" Value="Dashboard">
-                                            <Setter Property="Type" Value="Primary"/>
-                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </antd:Button.Style>
-                        </antd:Button>
-                        <antd:Button Content="自检"
-                                     Command="{Binding NavigateCommand}" CommandParameter="SelfCheck"
-                                     Visibility="{Binding IsSelfCheckVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <antd:Button.Style>
-                                <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource SidebarNavButton}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ActiveRoute}" Value="SelfCheck">
-                                            <Setter Property="Type" Value="Primary"/>
-                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </antd:Button.Style>
-                        </antd:Button>
-                        <antd:Button Content="生产信息"
-                                     Command="{Binding NavigateCommand}" CommandParameter="Production"
-                                     Visibility="{Binding IsProductionVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <antd:Button.Style>
-                                <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource SidebarNavButton}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ActiveRoute}" Value="Production">
-                                            <Setter Property="Type" Value="Primary"/>
-                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </antd:Button.Style>
-                        </antd:Button>
-                        <antd:Button Content="生产记录"
-                                     Command="{Binding NavigateCommand}" CommandParameter="ProductionRecord"
-                                     Visibility="{Binding IsProductionRecordVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <antd:Button.Style>
-                                <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource SidebarNavButton}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ActiveRoute}" Value="ProductionRecord">
-                                            <Setter Property="Type" Value="Primary"/>
-                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </antd:Button.Style>
-                        </antd:Button>
-                        <TextBlock Text="设备与数据" Style="{StaticResource SidebarSectionLabel}"/>
-                        <antd:Button Content="实时监控"
-                                     Command="{Binding NavigateCommand}" CommandParameter="DeviceMonitorView"
-                                     Visibility="{Binding IsDeviceMonitorVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <antd:Button.Style>
-                                <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource SidebarNavButton}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ActiveRoute}" Value="DeviceMonitorView">
-                                            <Setter Property="Type" Value="Primary"/>
-                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </antd:Button.Style>
-                        </antd:Button>
-                        <antd:Button Content="趋势查询"
-                                     Command="{Binding NavigateCommand}" CommandParameter="HistoryQueryView"
-                                     Visibility="{Binding IsHistoryQueryVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <antd:Button.Style>
-                                <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource SidebarNavButton}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ActiveRoute}" Value="HistoryQueryView">
-                                            <Setter Property="Type" Value="Primary"/>
-                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </antd:Button.Style>
-                        </antd:Button>
-                        <antd:Button Content="报表中心"
-                                     Command="{Binding NavigateCommand}" CommandParameter="ReportCenterView"
-                                     Visibility="{Binding IsReportCenterVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <antd:Button.Style>
-                                <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource SidebarNavButton}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ActiveRoute}" Value="ReportCenterView">
-                                            <Setter Property="Type" Value="Primary"/>
-                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </antd:Button.Style>
-                        </antd:Button>
-                        <antd:Button Content="设备管理"
-                                     Command="{Binding NavigateCommand}" CommandParameter="DeviceManagementView"
-                                     Visibility="{Binding IsDeviceManagementVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <antd:Button.Style>
-                                <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource SidebarNavButton}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ActiveRoute}" Value="DeviceManagementView">
-                                            <Setter Property="Type" Value="Primary"/>
-                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </antd:Button.Style>
-                        </antd:Button>
-                        <TextBlock Text="告警与管理" Style="{StaticResource SidebarSectionLabel}"/>
-                        <antd:Button Content="报警记录"
-                                     Command="{Binding NavigateCommand}" CommandParameter="AlarmRecord"
-                                     Visibility="{Binding IsAlarmRecordVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <antd:Button.Style>
-                                <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource SidebarNavButton}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ActiveRoute}" Value="AlarmRecord">
-                                            <Setter Property="Type" Value="Primary"/>
-                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </antd:Button.Style>
-                        </antd:Button>
-                        <antd:Button Content="审计追踪"
-                                     Command="{Binding NavigateCommand}" CommandParameter="AuditRecord"
-                                     Visibility="{Binding IsAuditRecordVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <antd:Button.Style>
-                                <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource SidebarNavButton}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ActiveRoute}" Value="AuditRecord">
-                                            <Setter Property="Type" Value="Primary"/>
-                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </antd:Button.Style>
-                        </antd:Button>
-                        <antd:Button Content="后台管理"
-                                     Command="{Binding NavigateCommand}" CommandParameter="AdminSettingView"
-                                     Visibility="{Binding IsAdminSettingVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <antd:Button.Style>
-                                <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource SidebarNavButton}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ActiveRoute}" Value="AdminSettingView">
-                                            <Setter Property="Type" Value="Primary"/>
-                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </antd:Button.Style>
-                        </antd:Button>
+            <DockPanel Grid.Row="1">
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <antd:Input x:Name="NavigationSearchBox" Placeholder="搜索功能（Ctrl+K）"
+                                Text="{Binding NavigationSearch, UpdateSourceTrigger=PropertyChanged}"
+                                AutomationProperties.Name="搜索导航功能">
+                        <antd:Input.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding OpenFirstResultCommand}"/>
+                        </antd:Input.InputBindings>
+                    </antd:Input>
+                    <TextBlock Text="没有匹配的功能" Margin="10,8,0,0"
+                               Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"
+                               Visibility="{Binding HasNavigationResults, Converter={StaticResource InverseBooleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
                 </StackPanel>
-            </ScrollViewer>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding NavigationGroups}" x:Name="NavigationGroupsItems">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource SidebarSectionLabel}"/>
+                                    <ItemsControl ItemsSource="{Binding Items}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <antd:Button Content="{Binding Title}" CommandParameter="{Binding Route}"
+                                                             Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}">
+                                                    <antd:Button.Style>
+                                                        <Style TargetType="{x:Type antd:Button}" BasedOn="{StaticResource SidebarNavButton}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                    <Setter Property="Type" Value="Primary"/>
+                                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </antd:Button.Style>
+                                                </antd:Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
             <StackPanel Grid.Row="2" Margin="0,12,0,0">
                 <antd:Divider Margin="0,4,0,8"/>
                 <UniformGrid Columns="2">
