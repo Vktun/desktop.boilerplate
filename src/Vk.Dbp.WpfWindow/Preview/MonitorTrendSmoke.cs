@@ -83,6 +83,43 @@ internal static class MonitorTrendSmoke
             Publish(606);
             Pump();
             AssertTrend(600, 7, 606);
+
+            // Remove the actual visual from its host without replacing DataContext.
+            var host = System.Windows.Window.GetWindow(view)
+                ?? throw new InvalidOperationException("Monitor host missing.");
+            if (!ReferenceEquals(host.Content, view))
+                throw new InvalidOperationException("Unexpected monitor host content.");
+            try
+            {
+                host.Content = null;
+                Pump();
+                if (view.IsLoaded)
+                    throw new InvalidOperationException("Monitor did not unload.");
+                Publish(607);
+                Pump();
+                var detached = model.CurrentTrend;
+                if (detached is null || detached.Count != 600 || detached[599].Value != 606)
+                    throw new InvalidOperationException("Unloaded monitor accepted an event.");
+
+                host.Content = view;
+                host.UpdateLayout();
+                Pump();
+                if (!view.IsLoaded || !ReferenceEquals(view.DataContext, model))
+                    throw new InvalidOperationException("Monitor did not reload with its original context.");
+                AssertTrend(600, 7, 606);
+                Publish(607);
+                Pump();
+                AssertTrend(600, 8, 607);
+            }
+            finally
+            {
+                if (!ReferenceEquals(host.Content, view))
+                {
+                    host.Content = view;
+                    host.UpdateLayout();
+                    Pump();
+                }
+            }
         }
         finally
         {
