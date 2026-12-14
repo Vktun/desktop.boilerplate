@@ -20,49 +20,58 @@ public partial class DeviceMonitorView : UserControl
         InitializeComponent();
 
         DataContextChanged += OnDataContextChanged;
+        Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }
 
+    private void OnLoaded(object sender, RoutedEventArgs e)
+        => Attach(DataContext as DeviceMonitorViewModel);
+
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (ReferenceEquals(_subscribedViewModel, e.NewValue))
-        {
-            return;
-        }
-
-        if (_subscribedViewModel is not null)
-        {
-            _subscribedViewModel.TrendDataChanged -= OnTrendDataChanged;
-            _subscribedViewModel = null;
-        }
-
-        if (e.NewValue is DeviceMonitorViewModel viewModel)
-        {
-            _subscribedViewModel = viewModel;
-            viewModel.TrendDataChanged += OnTrendDataChanged;
-            RenderTrend(viewModel);
-        }
+        if (IsLoaded)
+            Attach(e.NewValue as DeviceMonitorViewModel);
+        else
+            Detach();
     }
 
-    private void OnUnloaded(object sender, RoutedEventArgs e)
+    private void OnUnloaded(object sender, RoutedEventArgs e) => Detach();
+
+    private void Attach(DeviceMonitorViewModel? viewModel)
     {
-        // 页面离开视觉树只解绑重绘回调；VM 是长生命周期单例语义（IsNavigationTarget=true），
-        // 重新进入时 DataContext 不变，仍由 DataContextChanged 兜底重绘
-        if (_subscribedViewModel is not null)
-        {
-            _subscribedViewModel.TrendDataChanged -= OnTrendDataChanged;
-        }
+        if (ReferenceEquals(_subscribedViewModel, viewModel)) return;
+        Detach();
+        if (viewModel is null) return;
+        _subscribedViewModel = viewModel;
+        viewModel.TrendDataChanged += OnTrendDataChanged;
+        RenderTrend(viewModel);
+    }
+
+    private void Detach()
+    {
+        if (_subscribedViewModel is null) return;
+        _subscribedViewModel.TrendDataChanged -= OnTrendDataChanged;
+        _subscribedViewModel = null;
     }
 
     private void OnTrendDataChanged(object? sender, EventArgs e)
     {
-        if (_subscribedViewModel is null)
+        // Query continuations may run off the UI thread; recheck the subscription
+        // after dispatch because a cached page may have been unloaded in between.
+        var source = sender as DeviceMonitorViewModel;
+        if (source is null) return;
+        if (!Dispatcher.CheckAccess())
         {
+            Dispatcher.BeginInvoke(new Action(() => RefreshIfCurrent(source)));
             return;
         }
+        RefreshIfCurrent(source);
+    }
 
-        // 事件由 UIThread 订阅方触发（VM 以 UIThread 选项订阅引擎事件），此处已在 UI 线程
-        RenderTrend(_subscribedViewModel);
+    private void RefreshIfCurrent(DeviceMonitorViewModel source)
+    {
+        if (IsLoaded && ReferenceEquals(_subscribedViewModel, source))
+            RenderTrend(source);
     }
 
     private void RenderTrend(DeviceMonitorViewModel viewModel)

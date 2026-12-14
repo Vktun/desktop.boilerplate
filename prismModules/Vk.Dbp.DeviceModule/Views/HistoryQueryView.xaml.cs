@@ -19,30 +19,58 @@ public partial class HistoryQueryView : UserControl
         InitializeComponent();
 
         DataContextChanged += OnDataContextChanged;
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
     }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+        => Attach(DataContext as HistoryQueryViewModel);
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (_subscribedViewModel is not null)
-        {
-            _subscribedViewModel.SamplesChanged -= OnSamplesChanged;
-            _subscribedViewModel = null;
-        }
+        if (IsLoaded)
+            Attach(e.NewValue as HistoryQueryViewModel);
+        else
+            Detach();
+    }
 
-        if (e.NewValue is HistoryQueryViewModel viewModel)
-        {
-            _subscribedViewModel = viewModel;
-            viewModel.SamplesChanged += OnSamplesChanged;
-            RenderTrend(viewModel);
-        }
+    private void OnUnloaded(object sender, RoutedEventArgs e) => Detach();
+
+    private void Attach(HistoryQueryViewModel? viewModel)
+    {
+        if (ReferenceEquals(_subscribedViewModel, viewModel)) return;
+        Detach();
+        if (viewModel is null) return;
+        _subscribedViewModel = viewModel;
+        viewModel.SamplesChanged += OnSamplesChanged;
+        RenderTrend(viewModel);
+    }
+
+    private void Detach()
+    {
+        if (_subscribedViewModel is null) return;
+        _subscribedViewModel.SamplesChanged -= OnSamplesChanged;
+        _subscribedViewModel = null;
     }
 
     private void OnSamplesChanged(object? sender, EventArgs e)
     {
-        if (_subscribedViewModel is not null)
+        // Query continuations may run off the UI thread; recheck the subscription
+        // after dispatch because a cached page may have been unloaded in between.
+        var source = sender as HistoryQueryViewModel;
+        if (source is null) return;
+        if (!Dispatcher.CheckAccess())
         {
-            RenderTrend(_subscribedViewModel);
+            Dispatcher.BeginInvoke(new Action(() => RefreshIfCurrent(source)));
+            return;
         }
+        RefreshIfCurrent(source);
+    }
+
+    private void RefreshIfCurrent(HistoryQueryViewModel source)
+    {
+        if (IsLoaded && ReferenceEquals(_subscribedViewModel, source))
+            RenderTrend(source);
     }
 
     private void RenderTrend(HistoryQueryViewModel viewModel)
