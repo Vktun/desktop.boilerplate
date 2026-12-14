@@ -15,7 +15,7 @@ using Xunit;
 namespace Vk.Dbp.Tests.Unit.Services;
 
 /// <summary>
-/// 引擎时序测试：真实组件 + 30ms 短轮询 + WaitUntilAsync 条件等待（不用固定 Sleep 猜时长）。
+/// 引擎时序测试：真实组件 + 短轮询（生产最小间隔 100ms）+ 条件/事件等待。
 /// </summary>
 public sealed class DeviceRuntimeServiceTests : IClassFixture<TestDatabaseFixture>
 {
@@ -190,8 +190,34 @@ public sealed class DeviceRuntimeServiceTests : IClassFixture<TestDatabaseFixtur
         int faultDeviceId = await SeedDeviceAsync("FAULT-DEV");
         await SeedPointAsync(faultDeviceId, "TEMP-F", "const(1)");
 
+        // A fault must occur after a healthy sample, not at an arbitrary
+        // scheduling instant on an instrumented, concurrently loaded CI runner.
+        var deadline = TimeSpan.FromSeconds(30);
+        var releaseFault = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var faultObserved = new TaskCompletionSource<DeviceStatusPayload>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var retryFaultObserved = new TaskCompletionSource<DeviceStatusPayload>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var alarmObserved = new TaskCompletionSource<AlarmTriggeredPayload>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var faults = 0;
+        var driverCreations = 0;
+        var statusEvent = _eventAggregator.GetEvent<DeviceStatusChangedEvent>();
+        var alarmEvent = _eventAggregator.GetEvent<AlarmTriggeredEvent>();
+        var statusSubscription = statusEvent.Subscribe(payload =>
+        {
+            if (payload.DeviceId != faultDeviceId || payload.NewStatus != DeviceRuntimeStatus.Faulted)
+                return;
+            if (Interlocked.Increment(ref faults) == 1)
+                faultObserved.TrySetResult(payload);
+            else
+                retryFaultObserved.TrySetResult(payload);
+        }, keepSubscriberReferenceAlive: true);
+        var alarmSubscription = alarmEvent.Subscribe(payload =>
+        {
+            if (payload.AlarmCode.StartsWith("FAULT-DEV.FAULT.", StringComparison.Ordinal))
+                alarmObserved.TrySetResult(payload);
+        }, keepSubscriberReferenceAlive: true);
+
         var factory = new DelegateDriverFactory(info => info.Code == "FAULT-DEV"
-            ? new ThrowingDriver()
+            ? new ThrowingDriver(releaseFault.Task, failOnConnect: Interlocked.Increment(ref driverCreations) > 1)
             : new SimulatedDriver(TimeProvider.System, info.Code));
 
         var engine = CreateEngine(factory);
@@ -200,28 +226,47 @@ public sealed class DeviceRuntimeServiceTests : IClassFixture<TestDatabaseFixtur
             await engine.StartAsync();
 
             await TimingTestHelper.WaitUntilAsync(
-                () => _store.GetSnapshot("TEMP-OK") is not null,
-                diagnostics: "正常设备应持续采集");
+                () => _store.GetSnapshot("TEMP-OK") is { Quality: DataQuality.Good },
+                timeout: deadline,
+                diagnostics: "正常设备应先完成真实模拟采集");
+            engine.GetDeviceStatus(okDeviceId).Should().Be(DeviceRuntimeStatus.Running);
+
+            releaseFault.TrySetResult(true);
+            var fault = await faultObserved.Task.WaitAsync(deadline);
+            fault.NewStatus.Should().Be(DeviceRuntimeStatus.Faulted);
+            await alarmObserved.Task.WaitAsync(deadline);
+
+            // The actual engine retry timer remains in force. Subsequent
+            // reconnects fail, so this is one uninterrupted fault period.
+            await retryFaultObserved.Task.WaitAsync(deadline);
+            Volatile.Read(ref driverCreations).Should().BeGreaterThanOrEqualTo(2);
+            var healthyBefore = _store.GetSnapshot("TEMP-OK")!;
             await TimingTestHelper.WaitUntilAsync(
-                () => engine.GetDeviceStatus(faultDeviceId) == DeviceRuntimeStatus.Faulted,
-                diagnostics: "故障设备应进入 Faulted 状态");
-
-            engine.GetDeviceStatus(okDeviceId).Should().Be(DeviceRuntimeStatus.Running, "故障设备不应拖垮其他设备");
-
-            await TimingTestHelper.WaitUntilAsync(
-                () => _store.GetTrendWindow("TEMP-OK", 100).Count >= 2,
-                diagnostics: "正常设备应持续多周期更新");
-
-            _alarmService.Verify(
-                service => service.CreateAlarmAsync(It.Is<AlarmRecord>(record =>
-                    record.AlarmCode.StartsWith("FAULT-DEV.FAULT.", StringComparison.Ordinal))),
-                Times.Once,
-                "一次连续故障期只应创建一条设备故障告警");
+                () => _store.GetSnapshot("TEMP-OK") is { Quality: DataQuality.Good } current &&
+                      current.Timestamp > healthyBefore.Timestamp,
+                timeout: deadline,
+                diagnostics: "故障及重连失败后正常设备必须继续更新");
+            engine.GetDeviceStatus(okDeviceId).Should().Be(DeviceRuntimeStatus.Running,
+                "故障设备不应拖垮其他设备");
+            _store.GetSnapshot("TEMP-OK")!.Value.Should().Be(11);
         }
         finally
         {
-            await engine.StopAsync();
+            releaseFault.TrySetResult(true);
+            try { await engine.StopAsync(); }
+            finally
+            {
+                statusEvent.Unsubscribe(statusSubscription);
+                alarmEvent.Unsubscribe(alarmSubscription);
+            }
         }
+
+        // Verify after stopping workers so a late alarm cannot escape the assertion.
+        _alarmService.Verify(
+            service => service.CreateAlarmAsync(It.Is<AlarmRecord>(record =>
+                record.AlarmCode.StartsWith("FAULT-DEV.FAULT.", StringComparison.Ordinal))),
+            Times.Once,
+            "一次连续故障期（含重连失败）只应创建一条设备故障告警");
     }
 
     [Fact]
@@ -420,7 +465,7 @@ public sealed class DeviceRuntimeServiceTests : IClassFixture<TestDatabaseFixtur
         }
     }
 
-    private sealed class ThrowingDriver : IProtocolDriver
+    private sealed class ThrowingDriver(Task releaseFault, bool failOnConnect) : IProtocolDriver
     {
         public string ProtocolType => "Throwing";
 
@@ -428,6 +473,8 @@ public sealed class DeviceRuntimeServiceTests : IClassFixture<TestDatabaseFixtur
 
         public Task ConnectAsync(CancellationToken cancellationToken)
         {
+            if (failOnConnect)
+                throw new IOException("模拟重连失败");
             return Task.CompletedTask;
         }
 
@@ -436,10 +483,11 @@ public sealed class DeviceRuntimeServiceTests : IClassFixture<TestDatabaseFixtur
             return Task.CompletedTask;
         }
 
-        public Task<IReadOnlyList<PointValueSnapshot>> ReadPointsAsync(
+        public async Task<IReadOnlyList<PointValueSnapshot>> ReadPointsAsync(
             IReadOnlyList<PointReadRequest> requests,
             CancellationToken cancellationToken)
         {
+            await releaseFault.WaitAsync(cancellationToken);
             throw new IOException("模拟通讯故障");
         }
 
