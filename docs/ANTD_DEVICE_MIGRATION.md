@@ -160,3 +160,8 @@ DeviceMonitorView and HistoryQueryView subscribe only while loaded; detach clear
 ### Strict smoke infrastructure correction
 
 The phase-16 run proved the actual strict restore, build and clean publish were free of HandyControl. The first runtime smoke failed at MainWindow BAML because Prism RegionName requires the current container. The diagnostic now runs a framework-only PrismBootstrapper (no application registrations or modules, dummy view model factories) before loading any view. Each real shell gets a separate RegionManager, is shown, and must register both HeaderRegion and ContentRegion. The 64 layout cases remain required; no case is skipped or replaced by a mock shell. Phase-16 general CI passed 219/219 unit tests with 50.68% line coverage. These changes require a new Windows run.
+
+
+### Maximized-window smoke correction
+
+The e5882b8 strict run confirmed dependency isolation and fresh publish, then loaded all 31 preceding Light cases including both real Prism shell regions. The lock window failed only because the diagnostic forced ShowActivated=false on a maximized window, which WPF rejects. Preserve production WindowState and Topmost and allow activation for maximized diagnostic windows. No layout case removed. General CI passed 225/225 unit tests, 50.53% line coverage. Dark cases and full smoke completion remain unverified until the next run.

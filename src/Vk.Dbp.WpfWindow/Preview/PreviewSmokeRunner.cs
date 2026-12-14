@@ -115,7 +115,9 @@ internal static class PreviewSmokeRunner
                     var view = (FrameworkElement)Activator.CreateInstance(type)!;
                     Window window = view as Window ?? new Window { Content = view, Width = 1280, Height = 800 };
                     // This is a real WPF visual/template load with no business commands invoked.
-                    window.ShowActivated = false;
+                    // WPF disallows ShowActivated=false for maximized windows.
+                    // Keep the lock screen's real maximized/topmost state in this test.
+                    window.ShowActivated = window.WindowState == WindowState.Maximized;
                     window.ShowInTaskbar = false;
                     try
                     {
