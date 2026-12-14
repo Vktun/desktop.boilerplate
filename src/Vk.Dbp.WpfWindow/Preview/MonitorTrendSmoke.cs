@@ -62,8 +62,32 @@ internal static class MonitorTrendSmoke
             if (model.SelectedPoint?.Code != "TEMP-SMOKE")
                 throw new InvalidOperationException("Monitor initial selection missing.");
             // Publish through the actual Prism UIThread subscription.
-            for (int i = 0; i < 605; i++) Publish(i);
-            Pump();
+            // Observe actual scatter replacements between consecutive VM notifications.
+            // All Prism UIThread callbacks in this burst are queued before the pump.
+            int notifications = 0;
+            int replacements = 0;
+            Scatter? previous = chart.Plot.GetPlottables<Scatter>().SingleOrDefault();
+            EventHandler observe = (_, _) =>
+            {
+                notifications++;
+                var current = chart.Plot.GetPlottables<Scatter>().SingleOrDefault();
+                if (!ReferenceEquals(previous, current)) replacements++;
+                previous = current;
+            };
+            model.TrendDataChanged += observe;
+            try
+            {
+                for (int i = 0; i < 605; i++) Publish(i);
+                Pump();
+            }
+            finally
+            {
+                model.TrendDataChanged -= observe;
+            }
+            if (!ReferenceEquals(previous, chart.Plot.GetPlottables<Scatter>().SingleOrDefault()))
+                replacements++;
+            if (notifications != 605 || replacements != 1)
+                throw new InvalidOperationException($"Monitor burst: expected 605 notifications and one scatter replacement, got {notifications}/{replacements}.");
             AssertTrend(600, 5, 604);
             var displayBefore = model.SelectedPoint!.DisplayValue;
             Publish(999, "OTHER-SIM");
