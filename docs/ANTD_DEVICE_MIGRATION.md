@@ -196,3 +196,8 @@ The 8a0bf7c baseline passed both checks: 232/232 unit tests, 50.53% line coverag
 ### Phase 19 Prism 9 compatibility correction
 
 The a986264 CI failed because Prism 9.0.537 NavigationResult exposes Success/Exception, not the older Result/Error properties. Verified against the exact upstream release commit 38c6006. The service now calls the actual IRegionManager four-argument interface method with INavigationParameters (empty by default); tests mock that interface method rather than a convenience extension. Added callback exception and parameter preservation coverage. Both the repaired CI and the sidebar smoke cases remain to be verified.
+
+
+## Phase 20 — route workspace state foundation
+
+WorkspaceRouteState is a library-neutral, UI-thread-owned route-shortcut model, not a document cache. It records only successful permitted shell routes; deduplicates; excludes parameterized URI routes; keeps selection on failed navigation; plans active close through an authorized neighbor or fallback; commits close only for the matching pending plan on success; prunes unauthorized shortcuts and invalidates pending plans on logout/session reset. Seven unit cases cover those contracts. The model intentionally holds no View, ViewModel, navigation parameter or user data. It is not yet wired to the WPF tab strip or session notifications: that integration must correlate the actual callback with the pending plan, gate parameter-object routes as well, and use the existing menu authorization service. Removing a shortcut does not dispose a Prism region view. No new cache/lifetime policy is implied. The current strict CI must be green before introducing the UI integration.
