@@ -7,7 +7,8 @@ using Vk.Dbp.Contracts.Industrial;
 using Vk.Dbp.DeviceModule.Models;
 using Vk.Dbp.DeviceModule.Services;
 using Vk.Dbp.DeviceModule.Views;
-using Growl = HandyControl.Controls.Growl;
+
+using Vk.Dbp.Contracts.Services;
 
 namespace Vk.Dbp.DeviceModule.ViewModels;
 
@@ -17,6 +18,8 @@ namespace Vk.Dbp.DeviceModule.ViewModels;
 /// </summary>
 public class DeviceManagementViewModel : BindableBase, INavigationAware, IDisposable
 {
+    private readonly IUiFeedbackService _feedback;
+    private readonly IUiDialogService _dialogs;
     private readonly IDeviceAdminService _adminService;
     private readonly IDeviceCatalogService _catalogService;
     private readonly IDeviceRuntimeService _runtimeService;
@@ -39,8 +42,10 @@ public class DeviceManagementViewModel : BindableBase, INavigationAware, IDispos
         IDeviceAdminService adminService,
         IDeviceCatalogService catalogService,
         IDeviceRuntimeService runtimeService,
-        IEventAggregator eventAggregator)
+        IEventAggregator eventAggregator, IUiFeedbackService? feedback = null, IUiDialogService? dialogs = null)
     {
+        _feedback = feedback ?? LegacyUiFeedbackService.Instance;
+        _dialogs = dialogs ?? LegacyUiDialogService.Instance;
         _adminService = adminService ?? throw new ArgumentNullException(nameof(adminService));
         _catalogService = catalogService ?? throw new ArgumentNullException(nameof(catalogService));
         _runtimeService = runtimeService ?? throw new ArgumentNullException(nameof(runtimeService));
@@ -67,28 +72,27 @@ public class DeviceManagementViewModel : BindableBase, INavigationAware, IDispos
     // —— 可测性旁路（ExportServiceTests 虚方法先例）：通知与确认在测试子类中替换为记录器 ——
 
     /// <summary>
-    /// 成功通知（默认 Growl）
+    /// 成功通知（默认 UI 反馈服务）
     /// </summary>
     protected virtual void NotifySuccess(string message)
     {
-        Growl.Success(message);
+        _feedback.Show(message, UiFeedbackKind.Success);
     }
 
     /// <summary>
-    /// 失败通知（默认 Growl）
+    /// 失败通知（默认 UI 反馈服务）
     /// </summary>
     protected virtual void NotifyError(string message)
     {
-        Growl.Error(message);
+        _feedback.Show(message, UiFeedbackKind.Error);
     }
 
     /// <summary>
-    /// 危险操作确认（默认 MessageBox YesNo）
+    /// 危险操作确认（默认确认服务）
     /// </summary>
     protected virtual bool Confirm(string message, string title)
     {
-        return System.Windows.MessageBox.Show(message, title, System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning)
-               == System.Windows.MessageBoxResult.Yes;
+        return _dialogs.Confirm(message, title);
     }
 
     /// <summary>

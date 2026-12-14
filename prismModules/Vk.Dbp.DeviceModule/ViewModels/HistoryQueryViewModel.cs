@@ -5,7 +5,6 @@ using Prism.Navigation.Regions;
 using Vk.Dbp.Contracts.Services;
 using Vk.Dbp.DeviceModule.Models;
 using Vk.Dbp.DeviceModule.Services;
-using Growl = HandyControl.Controls.Growl;
 
 namespace Vk.Dbp.DeviceModule.ViewModels;
 
@@ -15,6 +14,7 @@ namespace Vk.Dbp.DeviceModule.ViewModels;
 /// </summary>
 public class HistoryQueryViewModel : BindableBase, INavigationAware
 {
+    private readonly IUiFeedbackService _feedback;
     /// <summary>
     /// 图表/明细的最大点位数（历史服务等距降采样保首尾）
     /// </summary>
@@ -38,27 +38,27 @@ public class HistoryQueryViewModel : BindableBase, INavigationAware
     // —— 可测性旁路（DeviceManagementViewModel 同款）：通知在测试子类中替换为记录器 ——
 
     /// <summary>
-    /// 成功通知（默认 Growl）
+    /// 成功通知（默认 UI 反馈服务）
     /// </summary>
     protected virtual void NotifySuccess(string message)
     {
-        Growl.Success(message);
+        _feedback.Show(message, UiFeedbackKind.Success);
     }
 
     /// <summary>
-    /// 失败通知（默认 Growl）
+    /// 失败通知（默认 UI 反馈服务）
     /// </summary>
     protected virtual void NotifyError(string message)
     {
-        Growl.Error(message);
+        _feedback.Show(message, UiFeedbackKind.Error);
     }
 
     /// <summary>
-    /// 警告通知（默认 Growl）
+    /// 警告通知（默认 UI 反馈服务）
     /// </summary>
     protected virtual void NotifyWarning(string message)
     {
-        Growl.Warning(message);
+        _feedback.Show(message, UiFeedbackKind.Warning);
     }
 
     /// <summary>
@@ -67,8 +67,9 @@ public class HistoryQueryViewModel : BindableBase, INavigationAware
     public HistoryQueryViewModel(
         IHistoryDataService historyService,
         IDeviceCatalogService catalogService,
-        IExportService exportService)
+        IExportService exportService, IUiFeedbackService? feedback = null)
     {
+        _feedback = feedback ?? LegacyUiFeedbackService.Instance;
         _historyService = historyService ?? throw new ArgumentNullException(nameof(historyService));
         _catalogService = catalogService ?? throw new ArgumentNullException(nameof(catalogService));
         _exportService = exportService ?? throw new ArgumentNullException(nameof(exportService));

@@ -24,8 +24,8 @@ public class AuditReportViewModel : ReportTabViewModelBase
     /// <summary>
     /// 构造审计报表子页 VM
     /// </summary>
-    public AuditReportViewModel(AuditLogReportGenerator generator, IExportService exportService)
-        : base(exportService)
+    public AuditReportViewModel(AuditLogReportGenerator generator, IExportService exportService, IUiFeedbackService? feedback = null)
+        : base(exportService, feedback)
     {
         _generator = generator ?? throw new ArgumentNullException(nameof(generator));
 

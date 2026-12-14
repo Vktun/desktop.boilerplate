@@ -6,6 +6,7 @@ on:
       - 'prismModules/Vk.Dbp.DeviceModule/**'
       - 'prismModules/Vk.Dbp.AccountModule/**'
       - 'prismModules/Vk.Dbp.WorkshopModule/**'
+      - 'prismModules/Shared/**'
       - 'src/Vk.Dbp.WpfWindow/**'
       - 'scripts/build-antd-device-preview.ps1'
       - 'scripts/verify-antd-view-contracts.ps1'

@@ -6,7 +6,6 @@ using System.Text;
 using System.Windows;
 using Dabp.Utils.Exceptions;
 using Dabp.Utils.Security;
-using HandyControl.Controls;
 using Microsoft.Win32;
 using Prism.Commands;
 using Prism.Mvvm;
@@ -15,10 +14,14 @@ using Vk.Dbp.AccountModule.Services;
 using Vk.Dbp.Services.Audit;
 using Vk.Dbp.Services.Session;
 
+using Vk.Dbp.Contracts.Services;
+
 namespace Vk.Dbp.AccountModule.ViewModels;
 
 public class UserManagementViewModel : BindableBase
 {
+        private readonly IUiFeedbackService _feedback;
+        private readonly IUiDialogService _dialogs;
     private const int DefaultPageSize = 20;
 
     private readonly IUserService _userService;
@@ -108,8 +111,10 @@ public class UserManagementViewModel : BindableBase
     public DelegateCommand ExportCommand { get; }
     public DelegateCommand CloseProgramCommand { get; }
 
-    public UserManagementViewModel(IUserService userService, IAuditLogService auditLogService, IUserSession userSession, IPasswordHasher passwordHasher)
+    public UserManagementViewModel(IUserService userService, IAuditLogService auditLogService, IUserSession userSession, IPasswordHasher passwordHasher, IUiFeedbackService? feedback = null, IUiDialogService? dialogs = null)
     {
+            _feedback = feedback ?? LegacyUiFeedbackService.Instance;
+            _dialogs = dialogs ?? LegacyUiDialogService.Instance;
         _userService = userService ?? throw new ArgumentNullException(nameof(userService));
         _auditLogService = auditLogService ?? throw new ArgumentNullException(nameof(auditLogService));
         _userSession = userSession ?? throw new ArgumentNullException(nameof(userSession));
@@ -134,13 +139,9 @@ public class UserManagementViewModel : BindableBase
 
     private void CloseProgram()
     {
-        MessageBoxResult result = System.Windows.MessageBox.Show(
-            "确定要关闭程序吗？",
-            "确认关闭",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question);
+        bool result = _dialogs.Confirm("确定要关闭程序吗？", "确认关闭");
 
-        if (result == MessageBoxResult.Yes)
+        if (result)
         {
             Application.Current?.Shutdown();
         }
@@ -192,16 +193,16 @@ public class UserManagementViewModel : BindableBase
             bool success = await _userService.CreateUserAsync(user);
             if (!success)
             {
-                Growl.Error("创建用户失败");
+                _feedback.Show("创建用户失败", UiFeedbackKind.Error);
                 return;
             }
 
-            Growl.Success("创建用户成功");
+            _feedback.Show("创建用户成功", UiFeedbackKind.Success);
             await LoadUsersAsync(PageIndex);
         }
         catch (Exception ex) when (ExpectedOperationExceptionFilter.IsExpectedDataOperationException(ex))
         {
-            Growl.Error($"创建用户失败: {ex.Message}");
+            _feedback.Show($"创建用户失败: {ex.Message}", UiFeedbackKind.Error);
         }
         finally
         {
@@ -238,16 +239,16 @@ public class UserManagementViewModel : BindableBase
             bool success = await _userService.UpdateUserAsync(user);
             if (!success)
             {
-                Growl.Error("更新用户失败");
+                _feedback.Show("更新用户失败", UiFeedbackKind.Error);
                 return;
             }
 
-            Growl.Success("更新用户成功");
+            _feedback.Show("更新用户成功", UiFeedbackKind.Success);
             await LoadUsersAsync(PageIndex);
         }
         catch (Exception ex) when (ExpectedOperationExceptionFilter.IsExpectedDataOperationException(ex))
         {
-            Growl.Error($"更新用户失败: {ex.Message}");
+            _feedback.Show($"更新用户失败: {ex.Message}", UiFeedbackKind.Error);
         }
         finally
         {
@@ -267,13 +268,9 @@ public class UserManagementViewModel : BindableBase
             return;
         }
 
-        var result = System.Windows.MessageBox.Show(
-            $"确定要删除用户 \"{user.Username}\" 吗？",
-            "确认删除",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning);
+        bool result = _dialogs.Confirm($"确定要删除用户 \"{user.Username}\" 吗？", "确认删除");
 
-        if (result != MessageBoxResult.Yes)
+        if (!result)
         {
             return;
         }
@@ -284,17 +281,17 @@ public class UserManagementViewModel : BindableBase
             bool success = await _userService.DeleteUserAsync(user.Id);
             if (!success)
             {
-                Growl.Error("删除用户失败");
+                _feedback.Show("删除用户失败", UiFeedbackKind.Error);
                 return;
             }
 
-            Growl.Success("删除用户成功");
+            _feedback.Show("删除用户成功", UiFeedbackKind.Success);
             int reloadPage = Users.Count == 1 && PageIndex > 1 ? PageIndex - 1 : PageIndex;
             await LoadUsersAsync(reloadPage);
         }
         catch (Exception ex) when (ExpectedOperationExceptionFilter.IsExpectedDataOperationException(ex))
         {
-            Growl.Error($"删除用户失败: {ex.Message}");
+            _feedback.Show($"删除用户失败: {ex.Message}", UiFeedbackKind.Error);
         }
         finally
         {
@@ -314,13 +311,9 @@ public class UserManagementViewModel : BindableBase
             return;
         }
 
-        var result = System.Windows.MessageBox.Show(
-            $"确定要重置用户 \"{user.Username}\" 的登录密码吗？",
-            "重置密码",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question);
+        bool result = _dialogs.Confirm($"确定要重置用户 \"{user.Username}\" 的登录密码吗？", "重置密码");
 
-        if (result != MessageBoxResult.Yes)
+        if (!result)
         {
             return;
         }
@@ -328,19 +321,22 @@ public class UserManagementViewModel : BindableBase
         try
         {
             IsLoading = true;
+            int requestingUserId = _userSession.UserId;
             string newPassword = GenerateStrongPassword();
             bool success = await _userService.ResetPasswordAsync(user.Id, newPassword);
             if (!success)
             {
-                Growl.Error("重置密码失败");
+                _feedback.Show("重置密码失败", UiFeedbackKind.Error);
                 return;
             }
 
-            Growl.Success($"密码重置成功，初始密码为: {newPassword}\n请提醒用户并及时修改密码。");
+            // Credentials are never sent to the transient feedback surface.
+            if (_userSession.IsLoggedIn && !_userSession.IsLocked && _userSession.UserId == requestingUserId)
+                _dialogs.ShowInformation($"密码重置成功，初始密码为: {newPassword}\n请安全交付给用户并提醒及时修改。", "密码重置结果");
         }
         catch (Exception ex) when (ExpectedOperationExceptionFilter.IsExpectedDataOperationException(ex))
         {
-            Growl.Error($"重置密码失败: {ex.Message}");
+            _feedback.Show($"重置密码失败: {ex.Message}", UiFeedbackKind.Error);
         }
         finally
         {
@@ -367,18 +363,18 @@ public class UserManagementViewModel : BindableBase
             if (!success)
             {
                 user.IsEnabled = !user.IsEnabled;
-                Growl.Error("操作失败");
+                _feedback.Show("操作失败", UiFeedbackKind.Error);
                 return;
             }
 
             string status = user.IsEnabled ? "启用" : "禁用";
-            Growl.Success($"用户已{status}");
+            _feedback.Show($"用户已{status}", UiFeedbackKind.Success);
             RaisePropertyChanged(nameof(Users));
         }
         catch (Exception ex) when (ExpectedOperationExceptionFilter.IsExpectedDataOperationException(ex))
         {
             user.IsEnabled = !user.IsEnabled;
-            Growl.Error($"操作失败: {ex.Message}");
+            _feedback.Show($"操作失败: {ex.Message}", UiFeedbackKind.Error);
         }
     }
 
@@ -413,7 +409,7 @@ public class UserManagementViewModel : BindableBase
             }
 
             File.WriteAllText(dialog.FileName, csv.ToString(), Encoding.UTF8);
-            Growl.Success("导出成功");
+            _feedback.Show("导出成功", UiFeedbackKind.Success);
 
             await _auditLogService.LogExportAsync(
                 _userSession.GetAuditUserId(),
@@ -423,7 +419,7 @@ public class UserManagementViewModel : BindableBase
         }
         catch (Exception ex) when (ExpectedOperationExceptionFilter.IsExpectedUserOperationException(ex))
         {
-            Growl.Error($"导出失败: {ex.Message}");
+            _feedback.Show($"导出失败: {ex.Message}", UiFeedbackKind.Error);
         }
     }
 

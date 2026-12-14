@@ -31,4 +31,7 @@
     <Compile Remove="Preview/AntdPreviewScope.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../Shared/LegacyUiServices.cs" Link="Compatibility/LegacyUiServices.cs" />
+  </ItemGroup>
 </Project>

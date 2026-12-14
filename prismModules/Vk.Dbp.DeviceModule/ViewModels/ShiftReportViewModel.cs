@@ -27,8 +27,8 @@ public class ShiftReportViewModel : ReportTabViewModelBase
     /// <summary>
     /// 构造班报子页 VM
     /// </summary>
-    public ShiftReportViewModel(ShiftReportGenerator generator, IDeviceCatalogService catalogService, IExportService exportService)
-        : base(exportService)
+    public ShiftReportViewModel(ShiftReportGenerator generator, IDeviceCatalogService catalogService, IExportService exportService, IUiFeedbackService? feedback = null)
+        : base(exportService, feedback)
     {
         _generator = generator ?? throw new ArgumentNullException(nameof(generator));
         _catalogService = catalogService ?? throw new ArgumentNullException(nameof(catalogService));
@@ -272,6 +272,6 @@ public class ShiftReportViewModel : ReportTabViewModelBase
     /// </summary>
     protected virtual void NotifyWarning(string message)
     {
-        HandyControl.Controls.Growl.Warning(message);
+        FeedbackService.Show(message, UiFeedbackKind.Warning);
     }
 }

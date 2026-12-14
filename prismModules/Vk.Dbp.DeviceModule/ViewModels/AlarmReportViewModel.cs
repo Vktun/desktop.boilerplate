@@ -23,8 +23,8 @@ public class AlarmReportViewModel : ReportTabViewModelBase
     /// <summary>
     /// 构造告警报表子页 VM
     /// </summary>
-    public AlarmReportViewModel(AlarmSummaryReportGenerator generator, IExportService exportService)
-        : base(exportService)
+    public AlarmReportViewModel(AlarmSummaryReportGenerator generator, IExportService exportService, IUiFeedbackService? feedback = null)
+        : base(exportService, feedback)
     {
         _generator = generator ?? throw new ArgumentNullException(nameof(generator));
 

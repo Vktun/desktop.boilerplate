@@ -7,6 +7,8 @@ using Prism.Mvvm;
 using Vk.Dbp.AccountModule.Models;
 using Vk.Dbp.AccountModule.Services;
 
+using Vk.Dbp.Contracts.Services;
+
 namespace Vk.Dbp.AccountModule.ViewModels
 {
     public class PermissionItem : BindableBase
@@ -23,6 +25,7 @@ namespace Vk.Dbp.AccountModule.ViewModels
 
     public class PermissionAssignDialogViewModel : BindableBase
     {
+        private readonly IUiFeedbackService _feedback;
         private readonly IRoleService _roleService;
         private readonly IPermissionService _permissionService;
         private Role? _role;
@@ -56,8 +59,9 @@ namespace Vk.Dbp.AccountModule.ViewModels
         public DelegateCommand ConfirmCommand { get; }
         public DelegateCommand CancelCommand { get; }
 
-        public PermissionAssignDialogViewModel(IRoleService roleService, IPermissionService permissionService)
+        public PermissionAssignDialogViewModel(IRoleService roleService, IPermissionService permissionService, IUiFeedbackService? feedback = null)
         {
+            _feedback = feedback ?? LegacyUiFeedbackService.Instance;
             _roleService = roleService ?? throw new ArgumentNullException(nameof(roleService));
             _permissionService = permissionService ?? throw new ArgumentNullException(nameof(permissionService));
 
@@ -97,12 +101,12 @@ namespace Vk.Dbp.AccountModule.ViewModels
                 
                 if (result)
                 {
-                    HandyControl.Controls.Growl.Success("权限分配成功!");
+                    _feedback.Show("权限分配成功!", UiFeedbackKind.Success);
                     _closeAction?.Invoke(true);
                 }
                 else
                 {
-                    HandyControl.Controls.Growl.Error("权限分配失败!");
+                    _feedback.Show("权限分配失败!", UiFeedbackKind.Error);
                 }
             });
 

@@ -4,10 +4,13 @@ using Prism.Mvvm;
 using Vk.Dbp.AccountModule.Models;
 using Vk.Dbp.AccountModule.Services;
 
+using Vk.Dbp.Contracts.Services;
+
 namespace Vk.Dbp.AccountModule.ViewModels
 {
     public class RoleEditDialogViewModel : BindableBase
     {
+        private readonly IUiFeedbackService _feedback;
         private readonly IRoleService _roleService;
         private Role _role = new();
         private bool _isAddMode;
@@ -35,15 +38,16 @@ namespace Vk.Dbp.AccountModule.ViewModels
         public DelegateCommand ConfirmCommand { get; }
         public DelegateCommand CancelCommand { get; }
 
-        public RoleEditDialogViewModel(IRoleService roleService)
+        public RoleEditDialogViewModel(IRoleService roleService, IUiFeedbackService? feedback = null)
         {
+            _feedback = feedback ?? LegacyUiFeedbackService.Instance;
             _roleService = roleService ?? throw new ArgumentNullException(nameof(roleService));
             
             ConfirmCommand = new DelegateCommand(async () =>
             {
                 if (string.IsNullOrWhiteSpace(Role.Name))
                 {
-                    HandyControl.Controls.Growl.Warning("角色名称不能为空!");
+                    _feedback.Show("角色名称不能为空!", UiFeedbackKind.Warning);
                     return;
                 }
 
@@ -53,12 +57,12 @@ namespace Vk.Dbp.AccountModule.ViewModels
                     result = await _roleService.CreateRoleAsync(Role);
                     if (result)
                     {
-                        HandyControl.Controls.Growl.Success("角色创建成功!");
+                        _feedback.Show("角色创建成功!", UiFeedbackKind.Success);
                         _closeAction?.Invoke(true);
                     }
                     else
                     {
-                        HandyControl.Controls.Growl.Error("角色创建失败!");
+                        _feedback.Show("角色创建失败!", UiFeedbackKind.Error);
                     }
                 }
                 else
@@ -66,12 +70,12 @@ namespace Vk.Dbp.AccountModule.ViewModels
                     result = await _roleService.UpdateRoleAsync(Role);
                     if (result)
                     {
-                        HandyControl.Controls.Growl.Success("角色更新成功!");
+                        _feedback.Show("角色更新成功!", UiFeedbackKind.Success);
                         _closeAction?.Invoke(true);
                     }
                     else
                     {
-                        HandyControl.Controls.Growl.Error("角色更新失败!");
+                        _feedback.Show("角色更新失败!", UiFeedbackKind.Error);
                     }
                 }
             });
