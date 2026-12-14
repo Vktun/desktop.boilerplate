@@ -91,7 +91,7 @@ internal static class PreviewSmokeRunner
     {
         var actual = view.Resources.MergedDictionaries.OfType<AntdThemeResources>().FirstOrDefault()
             ?? throw new InvalidOperationException("Antd theme resources missing.");
-        var expected = Dbp.Preview.Internal.AppearanceTokens.Resolve(appearance.Marker).Resolve();
+        var expected = global::Dbp.Preview.Internal.AppearanceTokens.Resolve(appearance.Marker).Resolve();
         if (actual.Theme != expected.Mode || !actual.Seed.Equals(expected.Seed))
             throw new InvalidOperationException("Appearance token mismatch: " + appearance.Marker);
     }
@@ -167,6 +167,14 @@ internal static class PreviewSmokeRunner
                         window.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
                         if (!view.IsLoaded || view.ActualWidth <= 0 || view.ActualHeight <= 0)
                             throw new InvalidOperationException("View did not load with a valid size.");
+
+                        // Every opted-in page must resolve its own theme dictionary,
+                        // not merely load without an exception. Login deliberately
+                        // retains its fixed light brand surface.
+                        var expectedAppearance = type == typeof(Vk.Dbp.AccountModule.Views.LoginView)
+                            ? DesktopAppearance.Parse("Light")
+                            : appearanceService.Appearance;
+                        VerifyAppearance(view, expectedAppearance);
                     }
                     finally
                     {
@@ -181,9 +189,17 @@ internal static class PreviewSmokeRunner
             if (AppDomain.CurrentDomain.GetAssemblies().Any(a =>
                 a.GetName().Name?.StartsWith("HandyControl", StringComparison.OrdinalIgnoreCase) == true))
                 throw new InvalidOperationException("HandyControl was loaded during smoke run.");
+            // Persist a non-default profile/density combination, then reconstruct
+            // the service using only the in-memory settings, as on a restart.
+            context = "Appearance preference round-trip";
+            appearanceService.SetAppearance(DesktopAppearance.ModernFluent, DesktopAppearance.Touch);
+            if (settings.GetValue<string>("AppTheme", "") != "Light")
+                throw new InvalidOperationException("Legacy color preference was not synchronized.");
             var restored = new ThemeService(settings);
-            if (restored.Appearance != appearanceService.Appearance)
-                throw new InvalidOperationException("Appearance preference failed round-trip.");
+            if (restored.Appearance != new DesktopAppearance(DesktopAppearance.ModernFluent, DesktopAppearance.Touch))
+                throw new InvalidOperationException("Non-default appearance preference failed round-trip.");
+            if (!Equals(app.Resources["Dbp.AntdPreview.ThemeMode"], restored.Appearance.Marker))
+                throw new InvalidOperationException("Restored appearance marker was not applied.");
             writer.WriteLine("PASS: 12 live density changes and appearance persistence.");
             writer.WriteLine($"PASS: {(Views.Length + 1) * profiles.Length} layout cases; no database/engine startup; no HandyControl loaded.");
             return 0;

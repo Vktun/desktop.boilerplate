@@ -48,7 +48,7 @@ public static class AntdPreviewScope
     {
         var resources = view.Resources.MergedDictionaries.OfType<AntdThemeResources>().FirstOrDefault();
         if (resources is null) return; // This scope never modifies Application.Resources.
-        var configuration = Dbp.Preview.Internal.AppearanceTokens.Resolve(GetMode(view)).Resolve();
+        var configuration = global::Dbp.Preview.Internal.AppearanceTokens.Resolve(GetMode(view)).Resolve();
         resources.ApplyTheme(configuration.Mode, configuration.Seed);
     }
 }
