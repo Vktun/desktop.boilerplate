@@ -9,6 +9,11 @@ using Prism.Mvvm;
 using Prism.Ioc;
 using Prism.Navigation.Regions;
 using Prism.Unity;
+using Dabp.Services.Settings;
+using Dabp.WpfWindow.Services;
+using Vk.Dbp.Contracts.Services;
+using Vktun.Antd;
+using Vktun.Antd.Wpf;
 
 namespace Dabp.WpfWindow.Preview;
 
@@ -74,6 +79,23 @@ internal static class PreviewSmokeRunner
         }
     }
 
+    private sealed class MemorySettings : IAppSettingsService
+    {
+        private readonly System.Collections.Generic.Dictionary<string, object?> _values = new();
+        public T GetValue<T>(string key, T defaultValue) => _values.TryGetValue(key, out var value) && value is T typed ? typed : defaultValue;
+        public void SetValue<T>(string key, T value) => _values[key] = value;
+        public bool Remove(string key) => _values.Remove(key);
+    }
+
+    private static void VerifyAppearance(FrameworkElement view, DesktopAppearance appearance)
+    {
+        var actual = view.Resources.MergedDictionaries.OfType<AntdThemeResources>().FirstOrDefault()
+            ?? throw new InvalidOperationException("Antd theme resources missing.");
+        var expected = Dbp.Preview.Internal.AppearanceTokens.Resolve(appearance.Marker).Resolve();
+        if (actual.Theme != expected.Mode || !actual.Seed.Equals(expected.Seed))
+            throw new InvalidOperationException("Appearance token mismatch: " + appearance.Marker);
+    }
+
     internal static int Run(string reportPath)
     {
         using var writer = new StreamWriter(reportPath, append: false);
@@ -85,9 +107,16 @@ internal static class PreviewSmokeRunner
             new SmokeBootstrapper().Run();
             writer.WriteLine("PASS " + context);
             writer.Flush();
-            foreach (var mode in new[] { "Light", "Dark" })
+            var settings = new MemorySettings();
+            settings.SetValue("AppTheme", "Dark");
+            var appearanceService = new ThemeService(settings);
+            if (appearanceService.Appearance.Profile != DesktopAppearance.IndustrialDark)
+                throw new InvalidOperationException("Legacy Dark setting did not migrate.");
+            var profiles = new[] { DesktopAppearance.Enterprise, DesktopAppearance.IndustrialDark,
+                DesktopAppearance.ModernFluent, DesktopAppearance.Minimal };
+            foreach (var mode in profiles)
             {
-                app.Resources["Dbp.AntdPreview.ThemeMode"] = mode;
+                appearanceService.SetAppearance(mode, DesktopAppearance.ProfileDefault);
                 context = mode + ": MainWindow layout";
                 var shell = MainWindow.CreateForPreviewSmoke();
                 var regions = new RegionManager();
@@ -104,6 +133,18 @@ internal static class PreviewSmokeRunner
                     var names = regions.Regions.Select(region => region.Name).ToArray();
                     if (!names.Contains("HeaderRegion") || !names.Contains("ContentRegion"))
                         throw new InvalidOperationException("Prism shell regions were not registered.");
+                    VerifyAppearance(shell, appearanceService.Appearance);
+                    foreach (var density in new[] { DesktopAppearance.Comfortable, DesktopAppearance.Compact, DesktopAppearance.Touch })
+                    {
+                        appearanceService.SetAppearance(mode, density);
+                        shell.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+                        VerifyAppearance(shell, appearanceService.Appearance);
+                        if (DesktopAppearance.Parse(settings.GetValue<string>("AntdAppearance", "")) != appearanceService.Appearance)
+                            throw new InvalidOperationException("Appearance preference not persisted.");
+                    }
+                    appearanceService.SetAppearance(mode, DesktopAppearance.ProfileDefault);
+                    shell.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+                    VerifyAppearance(shell, appearanceService.Appearance);
                 }
                 finally { shell.Close(); }
                 writer.WriteLine("PASS " + context);
@@ -140,7 +181,11 @@ internal static class PreviewSmokeRunner
             if (AppDomain.CurrentDomain.GetAssemblies().Any(a =>
                 a.GetName().Name?.StartsWith("HandyControl", StringComparison.OrdinalIgnoreCase) == true))
                 throw new InvalidOperationException("HandyControl was loaded during smoke run.");
-            writer.WriteLine($"PASS: {(Views.Length + 1) * 2} layout cases; no database/engine startup; no HandyControl loaded.");
+            var restored = new ThemeService(settings);
+            if (restored.Appearance != appearanceService.Appearance)
+                throw new InvalidOperationException("Appearance preference failed round-trip.");
+            writer.WriteLine("PASS: 12 live density changes and appearance persistence.");
+            writer.WriteLine($"PASS: {(Views.Length + 1) * profiles.Length} layout cases; no database/engine startup; no HandyControl loaded.");
             return 0;
         }
         catch (Exception ex)

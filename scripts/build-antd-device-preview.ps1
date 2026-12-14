@@ -71,13 +71,13 @@ try {
         $exe = Join-Path $publishDir 'Vk.Dbp.WpfWindow.exe'
         $smokeLog = Join-Path $temp 'preview-smoke.txt'
         $process = Start-Process -FilePath $exe -WorkingDirectory $publishDir -ArgumentList @('--antd-preview-smoke', ('"' + $smokeLog + '"')) -PassThru
-        if (!$process.WaitForExit(180000)) {
+        if (!$process.WaitForExit(300000)) {
             $process.Kill()
             if (Test-Path $smokeLog) { Get-Content $smokeLog | Write-Host }
-            throw 'Preview smoke test exceeded 180 seconds.'
+            throw 'Preview smoke test exceeded 300 seconds.'
         }
         if (Test-Path $smokeLog) { Get-Content $smokeLog | Write-Host }
-        if ($process.ExitCode -ne 0 -or !(Test-Path $smokeLog) -or !(Select-String -Path $smokeLog -Pattern '^PASS: 64 layout cases;' -Quiet)) {
+        if ($process.ExitCode -ne 0 -or !(Test-Path $smokeLog) -or !(Select-String -Path $smokeLog -Pattern '^PASS: 128 layout cases;' -Quiet)) {
             throw "Preview smoke failed (exit code $($process.ExitCode))."
         }
     }

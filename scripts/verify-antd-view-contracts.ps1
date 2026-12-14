@@ -99,8 +99,20 @@ function Get-HeaderCommands([xml]$document) {
         $_.GetAttribute('Command') + '|' + $_.GetAttribute('CommandParameter') + '|' + $_.GetAttribute('Visibility') + '|' + $_.GetAttribute('IsEnabled')
     } | Sort-Object -Unique)
 }
-$oldCommands = @(Get-HeaderCommands $oldHeader)
-$newCommands = @(Get-HeaderCommands $newHeader | Where-Object { -not $_.StartsWith('{Binding LockCommand}|') })
+# Explicit theme selection intentionally replaces the old ambiguous Light/Dark
+# toggle menu commands; keep checking the quick-toggle and all business commands.
+$oldCommands = @(Get-HeaderCommands $oldHeader | Where-Object {
+    $_ -notin @('{Binding ToggleThemeCommand}|Light||','{Binding ToggleThemeCommand}|Dark||')
+})
+$newCommands = @(Get-HeaderCommands $newHeader | Where-Object {
+    -not $_.StartsWith('{Binding LockCommand}|') -and
+    -not $_.StartsWith('{Binding SetAppearanceProfileCommand}|') -and
+    -not $_.StartsWith('{Binding SetAppearanceDensityCommand}|')
+})
+$profileParameters = @($newHeader.SelectNodes('//*[@Command="{Binding SetAppearanceProfileCommand}"]') | ForEach-Object { $_.GetAttribute('CommandParameter') } | Sort-Object -Unique)
+$densityParameters = @($newHeader.SelectNodes('//*[@Command="{Binding SetAppearanceDensityCommand}"]') | ForEach-Object { $_.GetAttribute('CommandParameter') } | Sort-Object -Unique)
+Compare-Values @('Enterprise','IndustrialDark','ModernFluent','Minimal') $profileParameters 'Appearance profile options changed.'
+Compare-Values @('Profile','Comfortable','Compact','Touch') $densityParameters 'Appearance density options changed.'
 Compare-Values $oldCommands $newCommands 'Header command, parameter or permission contract changed.'
 Write-Host 'Shell and header contracts preserved.'
 

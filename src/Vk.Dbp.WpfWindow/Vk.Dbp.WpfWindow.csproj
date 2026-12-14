@@ -78,6 +78,7 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(UseAntdPreview)' == 'true'">
     <PackageReference Include="Vktun.Antd.Wpf" Version="[2.0.0-preview.1]" />
+        <Compile Include="../../prismModules/Shared/AppearanceTokens.cs" Link="Preview/AppearanceTokens.cs" />
     <Page Remove="MainWindow.xaml;Layout/HeaderView.xaml;Layout/DefaultContentView.xaml;Views/AppAlarmView.xaml;Views/AppNotificationView.xaml;Views/LockScreenWindow.xaml" />
   </ItemGroup>
   <ItemGroup Condition="'$(UseAntdPreview)' != 'true'">

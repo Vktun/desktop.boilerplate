@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using Dabp.Services.Settings;
 using Dabp.Utils.Exceptions;
+using Vk.Dbp.Contracts.Services;
 
 namespace Dabp.WpfWindow.Services
 {
@@ -33,13 +34,25 @@ namespace Dabp.WpfWindow.Services
 
         private readonly IAppSettingsService _appSettingsService;
         private string _currentTheme;
+#if ANTD_PREVIEW
+        private const string AppearanceKey = "AntdAppearance";
+        public DesktopAppearance Appearance { get; private set; }
+        public event EventHandler? AppearanceChanged;
+#endif
 
         public ThemeService(IAppSettingsService appSettingsService)
         {
             _appSettingsService = appSettingsService ?? throw new ArgumentNullException(nameof(appSettingsService));
             _currentTheme = NormalizeTheme(GetSavedTheme()) ?? LightTheme;
 
+#if ANTD_PREVIEW
+            Appearance = DesktopAppearance.Parse(GetSavedAppearance(), _currentTheme);
+            _currentTheme = Appearance.ColorMode;
+#endif
             ApplyThemeResourceDictionary(_currentTheme);
+#if ANTD_PREVIEW
+            ApplyAppearanceMarker();
+#endif
             Debug.WriteLine($"[ThemeService] Initialized theme: {_currentTheme}");
         }
 
@@ -52,6 +65,9 @@ namespace Dabp.WpfWindow.Services
             var normalized = NormalizeTheme(themeName);
             if (normalized is null || normalized == _currentTheme)
                 return;
+#if ANTD_PREVIEW
+            SetAppearance(normalized == DarkTheme ? DesktopAppearance.IndustrialDark : DesktopAppearance.Enterprise, Appearance.Density);
+#else
 
             var oldTheme = _currentTheme;
             // Load the resource dictionary before changing persisted/current state.
@@ -64,7 +80,59 @@ namespace Dabp.WpfWindow.Services
                 OldTheme = oldTheme,
                 NewTheme = normalized
             });
+#endif
         }
+
+#if ANTD_PREVIEW
+        public void SetAppearance(string profile, string density)
+        {
+            var normalizedProfile = DesktopAppearance.NormalizeProfile(profile);
+            var normalizedDensity = DesktopAppearance.NormalizeDensity(density);
+            if (normalizedProfile is null || normalizedDensity is null) return;
+            var next = new DesktopAppearance(normalizedProfile, normalizedDensity);
+            if (next == Appearance) return;
+
+            var oldTheme = _currentTheme;
+            if (next.ColorMode != oldTheme)
+                ApplyThemeResourceDictionary(next.ColorMode);
+            Appearance = next;
+            _currentTheme = next.ColorMode;
+            ApplyAppearanceMarker();
+            SaveAppearance(next.Marker);
+            SaveTheme(_currentTheme); // preserve the legacy Light/Dark preference
+            if (oldTheme != _currentTheme)
+                ThemeChanged?.Invoke(this, new ThemeChangedEventArgs { OldTheme = oldTheme, NewTheme = _currentTheme });
+            AppearanceChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void ApplyAppearanceMarker()
+        {
+            if (Application.Current is { } app)
+            {
+                app.Dispatcher.VerifyAccess();
+                app.Resources["Dbp.AntdPreview.ThemeMode"] = Appearance.Marker;
+            }
+        }
+
+        private string? GetSavedAppearance()
+        {
+            try { return _appSettingsService.GetValue<string?>(AppearanceKey, null); }
+            catch (Exception ex) when (ExpectedOperationExceptionFilter.IsExpectedFileOperationException(ex))
+            {
+                Debug.WriteLine($"[ThemeService] Failed to load appearance: {ex.Message}");
+                return null;
+            }
+        }
+
+        private void SaveAppearance(string marker)
+        {
+            try { _appSettingsService.SetValue(AppearanceKey, marker); }
+            catch (Exception ex) when (ExpectedOperationExceptionFilter.IsExpectedFileOperationException(ex))
+            {
+                Debug.WriteLine($"[ThemeService] Failed to save appearance: {ex.Message}");
+            }
+        }
+#endif
 
         private static string? NormalizeTheme(string? themeName)
         {

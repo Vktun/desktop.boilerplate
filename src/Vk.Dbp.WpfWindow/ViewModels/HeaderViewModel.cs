@@ -79,6 +79,35 @@ namespace Vk.Dbp.WpfWindow.ViewModels
             set { SetProperty(ref _currentTheme, value); }
         }
 
+#if ANTD_PREVIEW
+        private ThemeService? AppearanceService => _themeService as ThemeService;
+        public string AppearanceProfile => AppearanceService?.Appearance.Profile ?? "Enterprise";
+        public string AppearanceDensity => AppearanceService?.Appearance.Density ?? "Profile";
+        public string AppearanceSummary => AppearanceProfile switch
+        {
+            "IndustrialDark" => "工业暗色",
+            "ModernFluent" => "现代 Fluent",
+            "Minimal" => "极简",
+            _ => "企业亮色"
+        } + " · " + (AppearanceDensity switch
+        {
+            "Comfortable" => "舒适",
+            "Compact" => "紧凑",
+            "Touch" => "触控",
+            _ => "默认密度"
+        });
+        public DelegateCommand<string> SetAppearanceProfileCommand { get; }
+        public DelegateCommand<string> SetAppearanceDensityCommand { get; }
+
+        private void OnAppearanceChanged(object? sender, EventArgs e)
+        {
+            if (_isDisposed) return;
+            RaisePropertyChanged(nameof(AppearanceProfile));
+            RaisePropertyChanged(nameof(AppearanceDensity));
+            RaisePropertyChanged(nameof(AppearanceSummary));
+        }
+#endif
+
         private int _notificationBadgeCount;
         public int NotificationBadgeCount
         {
@@ -215,6 +244,14 @@ namespace Vk.Dbp.WpfWindow.ViewModels
             LockCommand = new DelegateCommand(handleLock, canLock);
 
             CurrentTheme = _themeService.CurrentTheme;
+#if ANTD_PREVIEW
+            SetAppearanceProfileCommand = new DelegateCommand<string>(profile =>
+                AppearanceService?.SetAppearance(profile, AppearanceDensity));
+            SetAppearanceDensityCommand = new DelegateCommand<string>(density =>
+                AppearanceService?.SetAppearance(AppearanceProfile, density));
+            if (AppearanceService is { } appearanceService)
+                appearanceService.AppearanceChanged += OnAppearanceChanged;
+#endif
 
             _themeService.ThemeChanged += OnThemeChanged;
 
@@ -315,6 +352,8 @@ namespace Vk.Dbp.WpfWindow.ViewModels
 
             _themeService.ThemeChanged -= OnThemeChanged;
 #if ANTD_PREVIEW
+            if (AppearanceService is { } appearanceService)
+                appearanceService.AppearanceChanged -= OnAppearanceChanged;
             _centers.CloseAll();
 #endif
             if (_userSessionNotifier != null)

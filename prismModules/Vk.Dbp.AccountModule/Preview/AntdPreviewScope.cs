@@ -48,9 +48,7 @@ public static class AntdPreviewScope
     {
         var resources = view.Resources.MergedDictionaries.OfType<AntdThemeResources>().FirstOrDefault();
         if (resources is null) return; // This scope never modifies Application.Resources.
-        var profile = string.Equals(GetMode(view), "Dark", StringComparison.OrdinalIgnoreCase)
-            ? AntdDesktopThemes.IndustrialDark : AntdDesktopThemes.Enterprise;
-        var configuration = profile.Resolve();
+        var configuration = Dbp.Preview.Internal.AppearanceTokens.Resolve(GetMode(view)).Resolve();
         resources.ApplyTheme(configuration.Mode, configuration.Seed);
     }
 }

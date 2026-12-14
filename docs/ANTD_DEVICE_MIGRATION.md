@@ -165,3 +165,12 @@ The phase-16 run proved the actual strict restore, build and clean publish were 
 ### Maximized-window smoke correction
 
 The e5882b8 strict run confirmed dependency isolation and fresh publish, then loaded all 31 preceding Light cases including both real Prism shell regions. The lock window failed only because the diagnostic forced ShowActivated=false on a maximized window, which WPF rejects. Preserve production WindowState and Topmost and allow activation for maximized diagnostic windows. No layout case removed. General CI passed 225/225 unit tests, 50.53% line coverage. Dark cases and full smoke completion remain unverified until the next run.
+
+
+## Phase 18 — persisted desktop appearance
+
+Phase 17 baseline fca9386 passed both CI checks, 225/225 unit tests, 50.53% coverage, strict no-HandyControl restore/build/publish, and all 64 Light/Dark layout cases with real Prism regions. This is a verified layout smoke baseline, not authenticated business acceptance.
+
+The preview host now offers Enterprise, IndustrialDark, ModernFluent and Minimal through a left-sidebar appearance menu. Comfortable, Compact and Touch independently override preset density; Profile restores its upstream default. A single normalized AntdAppearance marker stores profile and density in the existing local settings service; old AppTheme Light/Dark migrates when the new setting is absent, and the legacy color setting remains valid. The appearance menu uses explicit selection commands (no accidental toggle when reselecting a profile); the old quick Light/Dark toggle remains. Four existing scoped token dictionaries resolve through one linked mapping rather than rebuilding business views. Login deliberately retains fixed Light mode because its illustrated design has fixed colors. Standard native controls and hard-coded page dimensions are not automatically density-scaled.
+
+The smoke runner now requires 128 layout cases (32 views × four profiles), twelve live density changes on the real shell, actual theme seed verification and a persistence round-trip with in-memory settings; no real settings file is modified by the smoke test. Seven theory cases verify marker normalization, defaults and legacy migration. Current new commit still requires CI. No package version bump or merge.

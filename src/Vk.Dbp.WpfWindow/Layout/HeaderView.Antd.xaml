@@ -98,8 +98,8 @@
                                  CommandParameter="{Binding CurrentTheme}" Content="{Binding CurrentTheme, StringFormat='主题 · {0}'}">
                         <antd:Button.ContextMenu>
                             <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                                <MenuItem Header="切换亮色" Command="{Binding ToggleThemeCommand}" CommandParameter="Light"/>
-                                <MenuItem Header="切换暗色" Command="{Binding ToggleThemeCommand}" CommandParameter="Dark"/>
+                                <MenuItem Header="企业亮色" Command="{Binding SetAppearanceProfileCommand}" CommandParameter="Enterprise"/>
+                                <MenuItem Header="工业暗色" Command="{Binding SetAppearanceProfileCommand}" CommandParameter="IndustrialDark"/>
                             </ContextMenu>
                         </antd:Button.ContextMenu>
                     </antd:Button>
@@ -115,6 +115,121 @@
                     <antd:Button Style="{StaticResource SidebarToolButton}" Content="锁定" Command="{Binding LockCommand}"
                                  Visibility="{Binding IsLoggedIn, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                 </UniformGrid>
+                <antd:Button Style="{StaticResource SidebarToolButton}" Click="AppearanceButton_Click"
+                             Content="{Binding AppearanceSummary, StringFormat='外观 · {0}'}"
+                             ToolTip="选择主题及控件密度">
+                    <antd:Button.ContextMenu>
+                        <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                            <MenuItem Header="主题" IsEnabled="False"/>
+                            <MenuItem Header="Enterprise · 企业亮色" Command="{Binding SetAppearanceProfileCommand}" CommandParameter="Enterprise">
+                                    <MenuItem.Style>
+                                        <Style TargetType="MenuItem">
+                                            <Setter Property="IsCheckable" Value="False"/>
+                                            <Setter Property="IsChecked" Value="False"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AppearanceProfile}" Value="Enterprise">
+                                                    <Setter Property="IsChecked" Value="True"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </MenuItem.Style>
+                                </MenuItem>
+                                <MenuItem Header="Industrial Dark · 工业暗色" Command="{Binding SetAppearanceProfileCommand}" CommandParameter="IndustrialDark">
+                                    <MenuItem.Style>
+                                        <Style TargetType="MenuItem">
+                                            <Setter Property="IsCheckable" Value="False"/>
+                                            <Setter Property="IsChecked" Value="False"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AppearanceProfile}" Value="IndustrialDark">
+                                                    <Setter Property="IsChecked" Value="True"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </MenuItem.Style>
+                                </MenuItem>
+                                <MenuItem Header="Modern Fluent · 现代桌面" Command="{Binding SetAppearanceProfileCommand}" CommandParameter="ModernFluent">
+                                    <MenuItem.Style>
+                                        <Style TargetType="MenuItem">
+                                            <Setter Property="IsCheckable" Value="False"/>
+                                            <Setter Property="IsChecked" Value="False"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AppearanceProfile}" Value="ModernFluent">
+                                                    <Setter Property="IsChecked" Value="True"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </MenuItem.Style>
+                                </MenuItem>
+                                <MenuItem Header="Minimal · 极简" Command="{Binding SetAppearanceProfileCommand}" CommandParameter="Minimal">
+                                    <MenuItem.Style>
+                                        <Style TargetType="MenuItem">
+                                            <Setter Property="IsCheckable" Value="False"/>
+                                            <Setter Property="IsChecked" Value="False"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AppearanceProfile}" Value="Minimal">
+                                                    <Setter Property="IsChecked" Value="True"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </MenuItem.Style>
+                                </MenuItem>
+                            <Separator/>
+                            <MenuItem Header="控件密度" IsEnabled="False"/>
+                            <MenuItem Header="使用预设默认" Command="{Binding SetAppearanceDensityCommand}" CommandParameter="Profile">
+                                    <MenuItem.Style>
+                                        <Style TargetType="MenuItem">
+                                            <Setter Property="IsCheckable" Value="False"/>
+                                            <Setter Property="IsChecked" Value="False"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AppearanceDensity}" Value="Profile">
+                                                    <Setter Property="IsChecked" Value="True"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </MenuItem.Style>
+                                </MenuItem>
+                                <MenuItem Header="Comfortable · 舒适" Command="{Binding SetAppearanceDensityCommand}" CommandParameter="Comfortable">
+                                    <MenuItem.Style>
+                                        <Style TargetType="MenuItem">
+                                            <Setter Property="IsCheckable" Value="False"/>
+                                            <Setter Property="IsChecked" Value="False"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AppearanceDensity}" Value="Comfortable">
+                                                    <Setter Property="IsChecked" Value="True"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </MenuItem.Style>
+                                </MenuItem>
+                                <MenuItem Header="Compact · 紧凑" Command="{Binding SetAppearanceDensityCommand}" CommandParameter="Compact">
+                                    <MenuItem.Style>
+                                        <Style TargetType="MenuItem">
+                                            <Setter Property="IsCheckable" Value="False"/>
+                                            <Setter Property="IsChecked" Value="False"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AppearanceDensity}" Value="Compact">
+                                                    <Setter Property="IsChecked" Value="True"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </MenuItem.Style>
+                                </MenuItem>
+                                <MenuItem Header="Touch · 触控" Command="{Binding SetAppearanceDensityCommand}" CommandParameter="Touch">
+                                    <MenuItem.Style>
+                                        <Style TargetType="MenuItem">
+                                            <Setter Property="IsCheckable" Value="False"/>
+                                            <Setter Property="IsChecked" Value="False"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding AppearanceDensity}" Value="Touch">
+                                                    <Setter Property="IsChecked" Value="True"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </MenuItem.Style>
+                                </MenuItem>
+                        </ContextMenu>
+                    </antd:Button.ContextMenu>
+                </antd:Button>
                 <Border Margin="0,10,0,0" Padding="8" BorderThickness="1"
                         BorderBrush="{DynamicResource {x:Static core:AntdResourceKeys.BrushBorderSecondary}}"
                         CornerRadius="{DynamicResource {x:Static core:AntdResourceKeys.BorderRadiusMiddle}}">

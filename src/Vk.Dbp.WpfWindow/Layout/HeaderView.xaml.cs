@@ -24,5 +24,15 @@ namespace Dabp.WpfWindow.Layout
         {
             InitializeComponent();
         }
+
+        private void AppearanceButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is FrameworkElement { ContextMenu: { } menu } element)
+            {
+                menu.PlacementTarget = element;
+                menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Top;
+                menu.IsOpen = true;
+            }
+        }
     }
 }
