@@ -21,20 +21,29 @@
     </antd:AntdWindow.TitleBarContent>
     <Grid Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgLayout}}">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="240" MinWidth="200" MaxWidth="340"/>
-            <ColumnDefinition Width="6"/>
+            <ColumnDefinition x:Name="SidebarColumn" Width="240" MinWidth="200" MaxWidth="340"/>
+            <ColumnDefinition x:Name="SidebarGapColumn" Width="6"/>
             <ColumnDefinition Width="*" MinWidth="0"/>
         </Grid.ColumnDefinitions>
-        <ContentControl prism:RegionManager.RegionName="HeaderRegion"
+        <ContentControl x:Name="SidebarHost" prism:RegionManager.RegionName="HeaderRegion"
                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
-        <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+        <GridSplitter x:Name="SidebarSplitter" Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch"
                       ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="Transparent"/>
         <Border Grid.Column="2" Margin="8,8,10,10" Padding="4"
                 Background="{DynamicResource {x:Static core:AntdResourceKeys.BrushBgContainer}}"
                 BorderBrush="{DynamicResource {x:Static core:AntdResourceKeys.BrushBorderSecondary}}"
                 BorderThickness="1" CornerRadius="{DynamicResource {x:Static core:AntdResourceKeys.BorderRadiusMiddle}}">
-            <ContentControl prism:RegionManager.RegionName="ContentRegion"
-                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Padding="4,2,4,6" Margin="0,0,0,4"
+                        BorderThickness="0,0,0,1"
+                        BorderBrush="{DynamicResource {x:Static core:AntdResourceKeys.BrushBorderSecondary}}">
+                    <antd:Button x:Name="SidebarToggle" Size="Small" Type="Text"
+                                 HorizontalAlignment="Left" Content="收起导航"
+                                 Click="SidebarToggle_Click" AutomationProperties.Name="收起导航"/>
+                </Border>
+                <ContentControl prism:RegionManager.RegionName="ContentRegion"
+                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+            </DockPanel>
         </Border>
         <preview:PreviewFeedbackHost x:Name="FeedbackHost" Grid.ColumnSpan="3" VerticalAlignment="Top"
                                      HorizontalAlignment="Center" Margin="16" MaxWidth="560" Panel.ZIndex="10" IsHitTestVisible="False"/>

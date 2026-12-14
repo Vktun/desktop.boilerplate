@@ -134,6 +134,21 @@ internal static class PreviewSmokeRunner
                     if (!names.Contains("HeaderRegion") || !names.Contains("ContentRegion"))
                         throw new InvalidOperationException("Prism shell regions were not registered.");
                     VerifyAppearance(shell, appearanceService.Appearance);
+                    var headerRegion = regions.Regions["HeaderRegion"];
+                    var contentRegion = regions.Regions["ContentRegion"];
+                    var sidebar = (ColumnDefinition)shell.FindName("SidebarColumn");
+                    sidebar.Width = new GridLength(280);
+                    shell.UpdateLayout();
+                    shell.SetSidebarCollapsed(true);
+                    shell.UpdateLayout();
+                    if (!shell.IsSidebarCollapsed || sidebar.ActualWidth > 1)
+                        throw new InvalidOperationException("Sidebar collapse failed.");
+                    shell.SetSidebarCollapsed(false);
+                    shell.UpdateLayout();
+                    if (shell.IsSidebarCollapsed || Math.Abs(sidebar.ActualWidth - 280) > 1 ||
+                        !ReferenceEquals(headerRegion, regions.Regions["HeaderRegion"]) ||
+                        !ReferenceEquals(contentRegion, regions.Regions["ContentRegion"]))
+                        throw new InvalidOperationException("Sidebar restore lost width or Region identity.");
                     foreach (var density in new[] { DesktopAppearance.Comfortable, DesktopAppearance.Compact, DesktopAppearance.Touch })
                     {
                         appearanceService.SetAppearance(mode, density);

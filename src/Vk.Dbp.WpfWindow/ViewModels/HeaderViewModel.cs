@@ -72,6 +72,13 @@ namespace Vk.Dbp.WpfWindow.ViewModels
             set { SetProperty(ref _isAccountPopupOpen, value); }
         }
 
+        private string? _activeRoute;
+        public string? ActiveRoute
+        {
+            get => _activeRoute;
+            private set => SetProperty(ref _activeRoute, value);
+        }
+
         private string _currentTheme = "Light";
         public string CurrentTheme
         {
@@ -254,6 +261,7 @@ namespace Vk.Dbp.WpfWindow.ViewModels
 #endif
 
             _themeService.ThemeChanged += OnThemeChanged;
+            _navigationService.NavigationCompleted += OnNavigationCompleted;
 
             if (_userSession is INotifyPropertyChanged notifyPropertyChanged)
             {
@@ -267,6 +275,24 @@ namespace Vk.Dbp.WpfWindow.ViewModels
 
             UpdateUserInfo();
             UpdateMenuVisibility();
+        }
+
+        private void OnNavigationCompleted(object? sender, NavigationEventArgs e)
+        {
+            if (_isDisposed || !e.Success) return;
+
+            void Update()
+            {
+                if (_isDisposed) return;
+                // Non-menu routes (login/password change) must not leave a stale selection.
+                ActiveRoute = _menuPermissionFilter.IsMenuVisible(e.ViewName) ? e.ViewName : null;
+            }
+
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher is not null && !dispatcher.CheckAccess())
+                dispatcher.BeginInvoke(new Action(Update));
+            else
+                Update();
         }
 
         private void OnThemeChanged(object? sender, ThemeChangedEventArgs e)
@@ -351,6 +377,7 @@ namespace Vk.Dbp.WpfWindow.ViewModels
             if (_isDisposed) return;
 
             _themeService.ThemeChanged -= OnThemeChanged;
+            _navigationService.NavigationCompleted -= OnNavigationCompleted;
 #if ANTD_PREVIEW
             if (AppearanceService is { } appearanceService)
                 appearanceService.AppearanceChanged -= OnAppearanceChanged;
@@ -382,6 +409,8 @@ namespace Vk.Dbp.WpfWindow.ViewModels
             IsAlarmRecordVisible = _menuPermissionFilter.IsMenuVisible(ViewNames.AlarmRecord);
             IsAuditRecordVisible = _menuPermissionFilter.IsMenuVisible(ViewNames.AuditRecord);
             IsAdminSettingVisible = _menuPermissionFilter.IsMenuVisible(ViewNames.AdminSettingView);
+            if (ActiveRoute is not null && !_menuPermissionFilter.IsMenuVisible(ActiveRoute))
+                ActiveRoute = null;
         }
 
         private void UpdateUserInfo()

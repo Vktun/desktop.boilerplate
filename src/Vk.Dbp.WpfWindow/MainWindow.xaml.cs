@@ -32,6 +32,39 @@ namespace Dabp.WpfWindow
 #if ANTD_PREVIEW
         // Layout-only smoke path. Never registers navigation or starts production services.
         internal static MainWindow CreateForPreviewSmoke() => new MainWindow();
+
+        private double _expandedSidebarWidth = 240;
+        internal bool IsSidebarCollapsed { get; private set; }
+
+        private void SidebarToggle_Click(object sender, RoutedEventArgs e)
+            => SetSidebarCollapsed(!IsSidebarCollapsed);
+
+        internal void SetSidebarCollapsed(bool collapsed)
+        {
+            if (collapsed == IsSidebarCollapsed) return;
+            IsSidebarCollapsed = collapsed;
+            if (collapsed)
+            {
+                _expandedSidebarWidth = Math.Clamp(SidebarColumn.ActualWidth > 0
+                    ? SidebarColumn.ActualWidth : _expandedSidebarWidth, 200, 340);
+                SidebarColumn.MinWidth = 0;
+                SidebarColumn.Width = new GridLength(0);
+                SidebarGapColumn.Width = new GridLength(0);
+                SidebarHost.Visibility = Visibility.Collapsed;
+                SidebarSplitter.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                SidebarColumn.Width = new GridLength(_expandedSidebarWidth);
+                SidebarColumn.MinWidth = 200;
+                SidebarGapColumn.Width = new GridLength(6);
+                SidebarHost.Visibility = Visibility.Visible;
+                SidebarSplitter.Visibility = Visibility.Visible;
+            }
+            var label = collapsed ? "展开导航" : "收起导航";
+            SidebarToggle.Content = label;
+            System.Windows.Automation.AutomationProperties.SetName(SidebarToggle, label);
+        }
 #endif
 
         public MainWindow(RegionManager regionManager) : this()
