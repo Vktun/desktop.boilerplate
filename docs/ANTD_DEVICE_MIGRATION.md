@@ -106,3 +106,8 @@ Regression tests exercise injected warning feedback without a real window or ser
 ## Phase 12 — industrial editor integration
 
 UseAntdPreview now pins upstream 6ad5451 (Windows/Core/Avalonia tests passed; package verification still pending at integration time). PointEditDialog and AlarmConfigView bind nullable decimal fields directly to DecimalInput, Precision=-1 (no new domain precision constraint), step 0.01; save disabled on invalid input. History and shift report custom times use DateTimePicker with AllowClear=false and existing DateTime properties. Query/export commands are guarded when active custom editors contain invalid input; preset choices and date-only report semantics retained. HistoryQuery observes both custom time properties and notifies CurrentSamples changes. PermissionManagement uses Antd Drawer with background disabled while open, explicit existing save/cancel only; overlay dismiss/escape disabled to preserve editing contract. No change to service APIs, database precision, alarm evaluation or authentication. Windows build and runtime validation still required.
+
+
+### Timing regression follow-up
+
+Report export regression now waits for the actual OpenExportedFileAsync invocation and the export command to finish, rather than File.Exists while the file may still be written. Threshold test uses a thread-safe event queue and waits for the actual alarm event plus repeated samples, with a bounded 30-second CI allowance. Exact single-creation/event assertions and payload checks are retained. No production service or threshold logic was changed to make the tests pass. Repeat CI is required to establish stability.

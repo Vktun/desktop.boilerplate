@@ -141,17 +141,26 @@ public sealed class DeviceRuntimeServiceTests : IClassFixture<TestDatabaseFixtur
         int deviceId = await SeedDeviceAsync("SIM-B");
         await SeedPointAsync(deviceId, "TEMP-B", "const(50)", alarmHigh: 40m);
 
-        var triggeredPayloads = new List<AlarmTriggeredPayload>();
-        _eventAggregator.GetEvent<AlarmTriggeredEvent>().Subscribe(triggeredPayloads.Add);
+        var triggeredPayloads = new System.Collections.Concurrent.ConcurrentQueue<AlarmTriggeredPayload>();
+        var firstAlarm = new TaskCompletionSource<AlarmTriggeredPayload>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _eventAggregator.GetEvent<AlarmTriggeredEvent>().Subscribe(payload =>
+        {
+            triggeredPayloads.Enqueue(payload);
+            if (payload.AlarmCode.StartsWith("SIM-B.TEMP-B.HIGH.", StringComparison.Ordinal))
+                firstAlarm.TrySetResult(payload);
+        }, keepSubscriberReferenceAlive: true);
 
         var engine = CreateEngine();
         try
         {
             await engine.StartAsync();
 
+            // Await the actual alarm event, then additional samples to exercise sustained high values.
+            await firstAlarm.Task.WaitAsync(TimeSpan.FromSeconds(30));
             await TimingTestHelper.WaitUntilAsync(
                 () => _store.GetTrendWindow("TEMP-B", 100).Count >= 3,
-                diagnostics: "等待若干轮询周期让边沿检测与告警联动执行");
+                timeout: TimeSpan.FromSeconds(30),
+                diagnostics: "等待告警事件后的持续采集样本");
 
             _alarmService.Verify(
                 service => service.CreateAlarmAsync(It.Is<AlarmRecord>(record =>
