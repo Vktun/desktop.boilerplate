@@ -311,7 +311,7 @@
                 </StackPanel>
 
                 <!-- 加载指示器 -->
-                <hc:LoadingCircle Grid.Row="1" Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}"
+                <antd:Spin Size="Small" IsSpinning="{Binding IsLoading}" Grid.Row="1" Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}"
                                   VerticalAlignment="Center" HorizontalAlignment="Center"/>
             </Grid>
         </Border>

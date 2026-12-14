@@ -109,8 +109,7 @@
                         </Style>
                     </antd:Button.Style>
                 </antd:Button>
-                <hc:LoadingCircle Visibility="{Binding IsQuerying, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                  Width="18" Height="18" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                <antd:Spin Size="Small" IsSpinning="{Binding IsQuerying}" Visibility="{Binding IsQuerying, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="10,0,0,0" VerticalAlignment="Center"/>
             </WrapPanel>
         </Border>
 

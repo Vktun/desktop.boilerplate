@@ -205,7 +205,7 @@
             </Border>
         </Grid>
 
-        <hc:LoadingCircle Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}"
+        <antd:Spin Size="Small" IsSpinning="{Binding IsLoading}" Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}"
                          VerticalAlignment="Center" HorizontalAlignment="Center"
                          Grid.RowSpan="2"/>
     </Grid>

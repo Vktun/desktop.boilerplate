@@ -78,8 +78,7 @@
                                                 Type="Primary"
                                                 Command="{Binding DataContext.EditDeviceCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                 CommandParameter="{Binding}"/>
-                                        <ToggleButton Padding="8,2" Margin="4,0"
-                                                      Style="{StaticResource ToggleButtonSwitch}"
+                                        <antd:Switch Size="Small" Margin="4,0"
                                                       IsChecked="{Binding IsEnabled, Mode=OneWay}"
                                                       Command="{Binding DataContext.ToggleDeviceEnabledCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                       CommandParameter="{Binding}"/>
@@ -176,8 +175,7 @@
                             <DataGridTemplateColumn Header="操作" Width="100">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Button Content="执行" Padding="12,2"
-                                                Style="{StaticResource ButtonSuccess}"
+                                        <antd:Button Size="Small" Type="Primary" Status="Success" Content="执行"
                                                 Command="{Binding DataContext.ExecuteCommandCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                 CommandParameter="{Binding}"/>
                                     </DataTemplate>

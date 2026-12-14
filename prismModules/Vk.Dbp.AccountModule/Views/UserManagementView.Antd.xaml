@@ -30,8 +30,7 @@
         </Grid.RowDefinitions>
 
         <DockPanel Grid.Row="0" Margin="15,12,15,10">
-            <Button DockPanel.Dock="Right" Content="关闭程序" Command="{Binding CloseProgramCommand}"
-                    Style="{StaticResource ButtonDefault}" Height="28" Padding="10,0" />
+            <antd:Button Size="Small" Type="Default" DockPanel.Dock="Right" Content="关闭程序" Command="{Binding CloseProgramCommand}" />
             <StackPanel>
                 <TextBlock Text="用户管理" FontSize="22" FontWeight="SemiBold"
                            Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushText}}" />
@@ -81,10 +80,9 @@
                                             Command="{Binding DataContext.ResetPasswordCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                             CommandParameter="{Binding}"
                                             Type="Default" Status="Warning" Margin="0,0,5,0"/>
-                                    <ToggleButton IsChecked="{Binding IsEnabled, Mode=OneWay}"
+                                    <antd:Switch Size="Small" IsChecked="{Binding IsEnabled, Mode=OneWay}"
                                                   Command="{Binding DataContext.EnableUserCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                   CommandParameter="{Binding}"
-                                                  Style="{StaticResource ToggleButtonSwitch}"
                                                   Margin="5,0,0,0"/>
                                 </StackPanel>
                             </DataTemplate>

@@ -42,12 +42,11 @@
                 </Border>
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <hc:LoadingCircle Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                  Width="18" Height="18" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                <antd:Spin Size="Small" IsSpinning="{Binding IsLoading}" Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,0,10,0" VerticalAlignment="Center"/>
                 <antd:Button Size="Small" Content="刷新" Command="{Binding RefreshCommand}"
                         Type="Default" Margin="0,0,8,0"/>
-                <ToggleButton Command="{Binding TogglePauseCommand}" Style="{StaticResource ToggleButtonInfo}" Padding="15,5">
-                    <ToggleButton.Content>
+                <antd:Button Size="Small" Type="Default" Command="{Binding TogglePauseCommand}">
+                    <antd:Button.Content>
                         <TextBlock>
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
@@ -60,8 +59,8 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                    </ToggleButton.Content>
-                </ToggleButton>
+                    </antd:Button.Content>
+                </antd:Button>
             </StackPanel>
         </Grid>
 

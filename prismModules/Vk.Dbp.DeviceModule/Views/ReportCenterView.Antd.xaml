@@ -58,8 +58,7 @@
                                     Type="Default" Margin="8,0,0,0"/>
                             <antd:Button Size="Small" Content="导出 PDF" Command="{Binding AlarmReport.ExportPdfCommand}"
                                     Type="Default" Margin="8,0,0,0"/>
-                            <hc:LoadingCircle Visibility="{Binding AlarmReport.IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                              Width="18" Height="18" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                            <antd:Spin Size="Small" IsSpinning="{Binding AlarmReport.IsBusy}" Visibility="{Binding AlarmReport.IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding AlarmReport.TotalCount, StringFormat='合计 {0} 条'}" Margin="16,0,0,0"
                                            VerticalAlignment="Center" Foreground="{DynamicResource {x:Static core:AntdResourceKeys.BrushTextSecondary}}"/>
@@ -153,8 +152,7 @@
                         </Style>
                     </antd:Button.Style>
                 </antd:Button>
-                            <hc:LoadingCircle Visibility="{Binding ShiftReport.IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                              Width="18" Height="18" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                            <antd:Spin Size="Small" IsSpinning="{Binding ShiftReport.IsBusy}" Visibility="{Binding ShiftReport.IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="10,0,0,0" VerticalAlignment="Center"/>
                         </WrapPanel>
                     </Border>
 
@@ -198,8 +196,7 @@
                                     Type="Primary" Margin="16,0,0,0"/>
                             <antd:Button Size="Small" Content="导出 Excel" Command="{Binding AuditReport.ExportExcelCommand}"
                                     Type="Default" Margin="8,0,0,0"/>
-                            <hc:LoadingCircle Visibility="{Binding AuditReport.IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                              Width="18" Height="18" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                            <antd:Spin Size="Small" IsSpinning="{Binding AuditReport.IsBusy}" Visibility="{Binding AuditReport.IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="10,0,0,0" VerticalAlignment="Center"/>
                         </WrapPanel>
                     </Border>
 

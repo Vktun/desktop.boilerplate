@@ -111,3 +111,10 @@ UseAntdPreview now pins upstream 6ad5451 (Windows/Core/Avalonia tests passed; pa
 ### Timing regression follow-up
 
 Report export regression now waits for the actual OpenExportedFileAsync invocation and the export command to finish, rather than File.Exists while the file may still be written. Threshold test uses a thread-safe event queue and waits for the actual alarm event plus repeated samples, with a bounded 30-second CI allowance. Exact single-creation/event assertions and payload checks are retained. No production service or threshold logic was changed to make the tests pass. Repeat CI is required to establish stability.
+
+
+## Phase 13 — remaining window / indicator / switch controls
+
+Five opt-in account/device dialog shells (role edit, permission assignment, device, point, command edit) inherit AntdWindow through a conditional base alias; default build still uses HandyControl Window. Set visible, enabled main window as Owner; keep existing ShowDialog, initialization and close callbacks. Increase window height to allow title chrome. Remaining LoadingCircle instances in alarm configuration, organization management, real-time monitoring, history and reports become Antd Spin with the same visibility/loading expressions. Device/user status switches become Antd Switch with original OneWay state bindings and commands, preserving the business command as sole authority. The pause action becomes an Antd Button with existing dynamic label, not an independent local toggle. Remove redundant HandyControl resources from permission management and replace residual close/execute buttons. Original PasswordBox and multiline fields remain unchanged until new upstream TextArea has passed CI.
+
+This phase is not HandyControl removal: legacy XAML and compatibility adapters remain, and runtime window sizing, ownership, cancellation, switch rollback and device operation acceptance must be verified. No real device actions executed.

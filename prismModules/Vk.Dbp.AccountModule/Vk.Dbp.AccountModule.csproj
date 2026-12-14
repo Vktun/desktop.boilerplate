@@ -21,6 +21,9 @@
   </ItemGroup>
 
   <!-- Use the same opt-in build flag as DeviceModule. -->
+  <PropertyGroup Condition="'$(UseAntdPreview)' == 'true'">
+    <DefineConstants>$(DefineConstants);ANTD_PREVIEW</DefineConstants>
+  </PropertyGroup>
   <ItemGroup Condition="'$(UseAntdPreview)' == 'true'">
     <PackageReference Include="Vktun.Antd.Wpf" Version="[2.0.0-preview.1]" />
     <Page Remove="Views/UserManagementView.xaml;Views/RoleManagementView.xaml;Views/OrganizationManagementView.xaml;Views/AuditLogView.xaml;Views/SystemSettingsView.xaml;Views/AlarmConfigView.xaml;Views/PermissionManagementView.xaml;Views/PermissionAssignDialog.xaml;Views/UserEditDialog.xaml;Views/RoleEditDialog.xaml;Views/LoginView.xaml;Views/ChangePasswordView.xaml;Views/AdminSettingView.xaml" />
