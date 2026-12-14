@@ -262,10 +262,13 @@ public sealed class DeviceMonitorViewModel : BindableBase, INavigationAware, IDi
     {
         // Even clearing the selection invalidates the preceding request.
         var sequence = ++_pointLoadSequence;
-        if (_isDisposed || SelectedDevice is null)
-        {
-            return;
-        }
+        if (_isDisposed) return;
+
+        // Invalidate the previous device's rows and trend before awaiting the catalog.
+        SelectedPoint = null;
+        Points.Clear();
+        _rowsByCode.Clear();
+        if (SelectedDevice is null) return;
         var deviceId = SelectedDevice.Id;
 
         var points = await _catalogService.GetPointsAsync(deviceId);
