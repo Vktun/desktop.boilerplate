@@ -162,6 +162,37 @@ internal static class MonitorTrendSmoke
                 Publish(607);
                 Pump();
                 AssertTrend(600, 8, 607);
+
+                // Run the queued Prism callback, but stop before Background rendering.
+                var beforeDetach = chart.Plot.GetPlottables<Scatter>().Single();
+                Publish(608);
+                view.Dispatcher.Invoke(DispatcherPriority.DataBind, new Action(() => { }));
+                if (model.CurrentTrend?[599].Value != 608 ||
+                    !ReferenceEquals(beforeDetach, chart.Plot.GetPlottables<Scatter>().Single()))
+                    throw new InvalidOperationException("Expected an accepted sample with a pending render.");
+                view.DataContext = null;
+                Pump();
+                if (!ReferenceEquals(beforeDetach, chart.Plot.GetPlottables<Scatter>().Single()))
+                    throw new InvalidOperationException("Detached monitor executed a queued render.");
+                view.DataContext = model;
+                Pump();
+                AssertTrend(600, 9, 608);
+
+                // Publish from a worker, then drain the actual UIThread subscription.
+                Task.Run(() => Publish(609)).GetAwaiter().GetResult();
+                Pump();
+                AssertTrend(600, 10, 609);
+
+                // Queue a worker event against the old subscription and replace
+                // the context before the dispatcher can deliver that callback.
+                Task.Run(() => Publish(9999)).GetAwaiter().GetResult();
+                view.DataContext = null;
+                view.DataContext = model;
+                Pump();
+                AssertTrend(600, 10, 609);
+                Task.Run(() => Publish(610)).GetAwaiter().GetResult();
+                Pump();
+                AssertTrend(600, 11, 610);
             }
             finally
             {
