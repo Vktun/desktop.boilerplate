@@ -27,6 +27,9 @@ public sealed class DeviceMonitorViewModel : BindableBase, INavigationAware, IDi
     private readonly object _trendLock = new();
     private readonly List<DeviceListItemViewModel> _allDevices = [];
     private int _pointLoadSequence;
+    private int _deviceLoadSequence;
+    private int _monitorEpoch;
+    private bool _isMonitoring;
 
     private SubscriptionToken? _valuesChangedToken;
     private SubscriptionToken? _statusChangedToken;
@@ -55,11 +58,38 @@ public sealed class DeviceMonitorViewModel : BindableBase, INavigationAware, IDi
         RefreshCommand = new DelegateCommand(async () => await LoadDevicesAsync());
         TogglePauseCommand = new DelegateCommand(() => IsPaused = !IsPaused);
 
-        // ThreadOption.UIThread 订阅要求构造时存在同步上下文（shell 单例 VM 同款约束）
+    }
+
+    /// <summary>Attach only while the real monitor view is loaded; repeat calls are harmless.</summary>
+    public void StartMonitoring()
+    {
+        if (_isDisposed || _isMonitoring) return;
+        _isMonitoring = true;
+        int epoch = ++_monitorEpoch;
         _valuesChangedToken = _eventAggregator.GetEvent<PointValuesChangedEvent>()
-            .Subscribe(OnPointValuesChanged, ThreadOption.UIThread, keepSubscriberReferenceAlive: true);
+            .Subscribe(payload =>
+            {
+                if (_isMonitoring && epoch == _monitorEpoch) OnPointValuesChanged(payload);
+            }, ThreadOption.UIThread, keepSubscriberReferenceAlive: true);
         _statusChangedToken = _eventAggregator.GetEvent<DeviceStatusChangedEvent>()
-            .Subscribe(OnDeviceStatusChanged, ThreadOption.UIThread, keepSubscriberReferenceAlive: true);
+            .Subscribe(payload =>
+            {
+                if (_isMonitoring && epoch == _monitorEpoch) OnDeviceStatusChanged(payload);
+            }, ThreadOption.UIThread, keepSubscriberReferenceAlive: true);
+    }
+
+    /// <summary>Invalidate queued callbacks and pending catalog reads when the view unloads.</summary>
+    public void StopMonitoring()
+    {
+        _isMonitoring = false;
+        ++_monitorEpoch;
+        ++_deviceLoadSequence;
+        ++_pointLoadSequence;
+        _valuesChangedToken?.Dispose();
+        _statusChangedToken?.Dispose();
+        _valuesChangedToken = null;
+        _statusChangedToken = null;
+        IsLoading = false;
     }
 
     /// <summary>
@@ -176,10 +206,7 @@ public sealed class DeviceMonitorViewModel : BindableBase, INavigationAware, IDi
         }
 
         _isDisposed = true;
-        _valuesChangedToken?.Dispose();
-        _statusChangedToken?.Dispose();
-        _valuesChangedToken = null;
-        _statusChangedToken = null;
+        StopMonitoring();
     }
 
     private async Task LoadDevicesAsync()
@@ -189,10 +216,13 @@ public sealed class DeviceMonitorViewModel : BindableBase, INavigationAware, IDi
             return;
         }
 
+        int sequence = ++_deviceLoadSequence;
         IsLoading = true;
         try
         {
             var devices = await _catalogService.GetDevicesAsync(includeDisabled: false);
+            if (_isDisposed || sequence != _deviceLoadSequence) return;
+            int? selectedId = SelectedDevice?.Id;
             _allDevices.Clear();
             _allDevices.AddRange(devices.Select(device => new DeviceListItemViewModel
             {
@@ -211,7 +241,9 @@ public sealed class DeviceMonitorViewModel : BindableBase, INavigationAware, IDi
             }
 
             UpdateEngineStatusText();
-            SelectedDevice ??= Devices.FirstOrDefault();
+            // The previous selected item belongs to the old collection. Restore by ID
+            // using the new instance so returning to this view also refreshes point snapshots.
+            SelectedDevice = Devices.FirstOrDefault(item => item.Id == selectedId) ?? Devices.FirstOrDefault();
 
             if (SelectedDevice is null)
             {
@@ -221,19 +253,19 @@ public sealed class DeviceMonitorViewModel : BindableBase, INavigationAware, IDi
         }
         finally
         {
-            IsLoading = false;
+            if (!_isDisposed && sequence == _deviceLoadSequence)
+                IsLoading = false;
         }
     }
 
     private async Task LoadPointsAsync()
     {
+        // Even clearing the selection invalidates the preceding request.
+        var sequence = ++_pointLoadSequence;
         if (_isDisposed || SelectedDevice is null)
         {
             return;
         }
-
-        // 请求序号防过期结果：快速切换设备时只应用最后一次请求的结果
-        var sequence = ++_pointLoadSequence;
         var deviceId = SelectedDevice.Id;
 
         var points = await _catalogService.GetPointsAsync(deviceId);

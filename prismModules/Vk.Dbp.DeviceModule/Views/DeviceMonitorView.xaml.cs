@@ -44,6 +44,7 @@ public partial class DeviceMonitorView : UserControl
         if (viewModel is null) return;
         _subscribedViewModel = viewModel;
         viewModel.TrendDataChanged += OnTrendDataChanged;
+        viewModel.StartMonitoring();
         RenderTrend(viewModel);
     }
 
@@ -51,6 +52,7 @@ public partial class DeviceMonitorView : UserControl
     {
         if (_subscribedViewModel is null) return;
         _subscribedViewModel.TrendDataChanged -= OnTrendDataChanged;
+        _subscribedViewModel.StopMonitoring();
         _subscribedViewModel = null;
     }
 

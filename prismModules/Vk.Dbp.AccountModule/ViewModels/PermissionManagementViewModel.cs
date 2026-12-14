@@ -4,16 +4,22 @@ using System.Linq;
 using System.Threading.Tasks;
 using Prism.Commands;
 using Prism.Mvvm;
+using Prism.Navigation.Regions;
+using Vk.Dbp.Contracts.Constants;
+using Vk.Dbp.Contracts.Services;
+using Vk.Dbp.Services.Session;
 using Vk.Dbp.AccountModule.Models;
 using Vk.Dbp.AccountModule.Services;
 using Vk.Dbp.Services.Audit;
 
 namespace Vk.Dbp.AccountModule.ViewModels
 {
-    public class PermissionManagementViewModel : BindableBase
+    public class PermissionManagementViewModel : BindableBase, IConfirmNavigationRequest
     {
         private readonly IPermissionService _permissionService;
         private readonly IAuditLogService _auditLogService;
+        private readonly IUserSession? _session;
+        private readonly IUiFeedbackService _feedback;
 
         private ObservableCollection<Permission> _permissions = new();
         public ObservableCollection<Permission> Permissions
@@ -127,10 +133,13 @@ namespace Vk.Dbp.AccountModule.ViewModels
         public DelegateCommand CancelDialogCommand { get; }
         public DelegateCommand ResetFilterCommand { get; }
 
-        public PermissionManagementViewModel(IPermissionService permissionService, IAuditLogService auditLogService)
+        public PermissionManagementViewModel(IPermissionService permissionService, IAuditLogService auditLogService,
+            IUserSession? session = null, IUiFeedbackService? feedback = null)
         {
             _permissionService = permissionService ?? throw new ArgumentNullException(nameof(permissionService));
             _auditLogService = auditLogService ?? throw new ArgumentNullException(nameof(auditLogService));
+            _session = session;
+            _feedback = feedback ?? LegacyUiFeedbackService.Instance;
 
             Permissions = new ObservableCollection<Permission>();
             FilteredPermissions = new ObservableCollection<Permission>();
@@ -148,6 +157,31 @@ namespace Vk.Dbp.AccountModule.ViewModels
             CancelDialogCommand = new DelegateCommand(CancelDialog);
             ResetFilterCommand = new DelegateCommand(ResetFilter);
         }
+
+        public void ConfirmNavigationRequest(NavigationContext navigationContext, Action<bool> continuationCallback)
+        {
+            // A logged-out session must be able to reach login even when a draft
+            // exists. Do not attempt to cancel an already-started persistence call.
+            if (_session is { IsLoggedIn: false } &&
+                navigationContext.Uri.OriginalString.TrimStart('/') == ViewNames.LoginView)
+            {
+                if (!IsLoading) CancelDialog();
+                continuationCallback(true);
+                return;
+            }
+
+            if (IsLoading || IsDialogOpen)
+            {
+                _feedback.Show(IsLoading ? "操作进行中，请等待完成后再切换页面。" : "请先保存或取消当前编辑，再切换页面。", UiFeedbackKind.Warning);
+                continuationCallback(false);
+                return;
+            }
+            continuationCallback(true);
+        }
+
+        public bool IsNavigationTarget(NavigationContext navigationContext) => true;
+        public void OnNavigatedTo(NavigationContext navigationContext) { }
+        public void OnNavigatedFrom(NavigationContext navigationContext) { }
 
         private async Task LoadPermissions()
         {

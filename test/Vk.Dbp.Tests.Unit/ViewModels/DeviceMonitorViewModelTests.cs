@@ -50,11 +50,13 @@ public sealed class DeviceMonitorViewModelTests : IDisposable
 
     private DeviceMonitorViewModel CreateViewModel()
     {
-        return new DeviceMonitorViewModel(
+        var vm = new DeviceMonitorViewModel(
             _realtimeService.Object,
             _catalogService.Object,
             _runtimeService.Object,
             _eventAggregator);
+        vm.StartMonitoring();
+        return vm;
     }
 
     private static PointValueSnapshot Snapshot(string code, double value, DateTime? timestamp = null)
@@ -177,6 +179,35 @@ public sealed class DeviceMonitorViewModelTests : IDisposable
         act.Should().NotThrow("Dispose 后再发布事件不应抛异常（token 已释放）");
         await Task.Delay(200);
         viewModel.Points[0].DisplayValue.Should().Be("--", "Dispose 后事件不应再更新界面状态");
+    }
+
+    [Fact]
+    public async Task UnloadReload_StopsUpdatesAndSubscribesExactlyOnce()
+    {
+        using var vm = CreateViewModel();
+        _realtimeService.Setup(s => s.GetDeviceSnapshots(1)).Returns(Array.Empty<PointValueSnapshot>());
+        vm.RefreshCommand.Execute();
+        await TimingTestHelper.WaitUntilAsync(() => vm.SelectedPoint is not null, diagnostics: "initial selection");
+        int events = 0;
+        vm.TrendDataChanged += (_, _) => Interlocked.Increment(ref events);
+        vm.StopMonitoring();
+        _eventAggregator.GetEvent<PointValuesChangedEvent>().Publish(new PointValuesBatchPayload
+        {
+            DeviceCode = "SIM-TEST-1", Samples = new[] { Snapshot("TEMP-01", 81.2) }
+        });
+        await Task.Delay(100);
+        Assert.Equal(0, Volatile.Read(ref events));
+
+        vm.StartMonitoring();
+        vm.StartMonitoring();
+        _eventAggregator.GetEvent<PointValuesChangedEvent>().Publish(new PointValuesBatchPayload
+        {
+            DeviceCode = "SIM-TEST-1", Samples = new[] { Snapshot("TEMP-01", 43.2) }
+        });
+        await TimingTestHelper.WaitUntilAsync(() => Volatile.Read(ref events) > 0, diagnostics: "resumed subscription");
+        await Task.Delay(100);
+        Assert.Equal(1, Volatile.Read(ref events));
+        vm.Points[0].DisplayValue.Should().StartWith("43.2");
     }
 
     [Fact]

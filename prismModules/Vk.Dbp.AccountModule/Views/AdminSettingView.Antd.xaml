@@ -33,7 +33,7 @@
                 <local:RoleManagementView/>
             </antd:TabPane>
             <antd:TabPane Header="权限管理" Key="permissions">
-                <local:PermissionManagementView/>
+                <local:PermissionManagementView x:Name="PermissionEditor"/>
             </antd:TabPane>
             <antd:TabPane Header="系统设置" Key="settings">
                 <local:SystemSettingsView/>
