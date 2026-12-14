@@ -239,8 +239,8 @@ public sealed class DeviceMonitorViewModelTests : IDisposable
         var pending = new TaskCompletionSource<List<PointDefinition>>(TaskCreationOptions.RunContinuationsAsynchronously);
         _catalogService.Setup(s => s.GetDevicesAsync(It.IsAny<bool>())).ReturnsAsync(new List<DeviceSummary>
         {
-            new() { Id = 1, Code = "SIM-TEST-1", Name = "First", IsEnabled = true },
-            new() { Id = 2, Code = "SIM-TEST-2", Name = "Second", IsEnabled = true }
+            new() { Id = 1, Code = "SIM-TEST-1", Name = "First", ProtocolType = "Simulated", IsEnabled = true },
+            new() { Id = 2, Code = "SIM-TEST-2", Name = "Second", ProtocolType = "Simulated", IsEnabled = true }
         });
         _catalogService.Setup(s => s.GetPointsAsync(2)).Returns(pending.Task);
         _realtimeService.Setup(s => s.GetDeviceSnapshots(1)).Returns(Array.Empty<PointValueSnapshot>());
